@@ -5,7 +5,7 @@ hand. This file is a ratchet: the totals below may only shrink, and each pull re
 burns down one rule group (plan m1.2.1). `tests/test_docs.py` fails when this file and
 the tree disagree, so a change to lint debt has to regenerate it.
 
-**154 errors in 61 files of 344 tracked Python files.** 23 rule codes; 2 of them have an autofix.
+**154 errors in 61 files of 346 tracked Python files.** 23 rule codes; 2 of them have an autofix.
 
 ## By rule
 

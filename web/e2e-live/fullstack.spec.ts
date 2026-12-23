@@ -20,7 +20,10 @@ test("seeded events flow through feed, inspector and scenarios", async ({ page }
   await expect(inspector).toContainText("Strait of Hormuz");
   await expect(inspector).toContainText("Oil majors");
 
+  // An open story takes the side panels' place; closing it brings them back.
   const cards = page.locator(".sc-card");
+  await expect(cards.first()).toBeHidden();
+  await page.locator(".inspector-close").click();
   await expect(cards.first()).toBeVisible();
   await expect(cards.first().locator(".sc-prob")).toHaveText(/\d+%/);
 });

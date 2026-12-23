@@ -295,7 +295,7 @@ implemented in `finscrape/analysis/nlp.py` despite earlier documentation claimin
 <!-- facts:start -->
 | Fact | Measured |
 |---|---|
-| Python files (tracked) | 344 |
+| Python files (tracked) | 346 |
 | Test functions (`def test_`) | 1182 |
 | pytest tests collected | 2151 |
 | Vitest tests | 250 |
@@ -304,7 +304,7 @@ implemented in `finscrape/analysis/nlp.py` despite earlier documentation claimin
 | World RSS feeds in the registry | 37 |
 | Tickers the entity index and topic keywords share | 25 |
 | Ruff errors / files with errors | 174 / 64 |
-| Ruff-clean tracked files | 280 of 344 |
+| Ruff-clean tracked files | 282 of 346 |
 | Configured models | deepseek-v4.1-flash:free, mimo-v2.6-flash:free |
 | `deepseek-v4.1-flash:free` | 77% valid JSON, 67.4% sector, 13 s (p90 32 s) p50 |
 | `mimo-v2.6-flash:free` | 96% valid JSON, 66.7% sector, 14 s (p90 21 s) p50 |
