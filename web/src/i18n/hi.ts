@@ -5,6 +5,7 @@ export type Lang = "en" | "hi";
 
 export interface ChromeCopy {
   tabToday: string;
+  tabLive: string;
   tabDesk: string;
   tabTickers: string;
   tabRecord: string;
@@ -25,6 +26,7 @@ export interface ChromeCopy {
 
 export const EN: ChromeCopy = {
   tabToday: "Today",
+  tabLive: "Live TV",
   tabDesk: "My Desk",
   tabTickers: "Tickers",
   tabRecord: "Track record",
@@ -45,6 +47,7 @@ export const EN: ChromeCopy = {
 
 export const HI: ChromeCopy = {
   tabToday: "आज",
+  tabLive: "लाइव टीवी",
   tabDesk: "मेरा डेस्क",
   tabTickers: "टिकर",
   tabRecord: "ट्रैक रिकॉर्ड",
@@ -65,10 +68,11 @@ export const HI: ChromeCopy = {
 
 /** Nav link order and the copy key each `data-view` carries. */
 export const TABS: ReadonlyArray<{
-  view: "today" | "desk" | "tickers" | "record" | "sources";
+  view: "today" | "live" | "desk" | "tickers" | "record" | "sources";
   key: keyof ChromeCopy;
 }> = [
   { view: "today", key: "tabToday" },
+  { view: "live", key: "tabLive" },
   { view: "desk", key: "tabDesk" },
   { view: "tickers", key: "tabTickers" },
   { view: "record", key: "tabRecord" },

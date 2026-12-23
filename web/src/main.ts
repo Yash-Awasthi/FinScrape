@@ -27,6 +27,7 @@ import {
   StatsPanel,
   SuggestionsPanel,
 } from "./panels/panels";
+import { LiveTvPanel } from "./panels/livetv";
 import { MarketPanel } from "./panels/market";
 import { SignalFeedPanel } from "./panels/signal-feed";
 import { parseRoute } from "./app/routes";
@@ -71,6 +72,7 @@ const outcomesPanel = new OutcomesPanel();
 const sourceHealthPanel = new SourceHealthPanel();
 const correlationPanel = new CorrelationPanel();
 const marketPanel = new MarketPanel();
+const liveTvPanel = new LiveTvPanel();
 
 for (const p of [
   scenarioPanel,
@@ -89,6 +91,7 @@ for (const p of [
   sourceHealthPanel,
   correlationPanel,
   marketPanel,
+  liveTvPanel,
 ]) {
   layout.add(p);
 }
@@ -111,6 +114,7 @@ let currentView: ViewId = "today";
 function showView(id: string): void {
   const view: ViewId = isView(id) ? id : "today";
   currentView = view;
+  if (view !== "live") liveTvPanel.stop();
   layout.applyVariant(VIEWS[view].slots);
   shell.setView(view);
   if (location.hash !== `#${view}`) history.replaceState(null, "", `#${view}`);
@@ -130,6 +134,7 @@ function showView(id: string): void {
 // A detail route owns the main area; a tab click leaves it and returns to the grid.
 function route(): boolean {
   const r = parseRoute(location.pathname, location.hash);
+  if (r) liveTvPanel.stop();
   if (r?.kind === "event") {
     shell.root.classList.add("routed");
     scenarioPage.hide();
@@ -156,6 +161,7 @@ function route(): boolean {
   // The notification centre has no route kind yet (app/routes.ts is another unit's file),
   // so its path is matched here, the same shape as the alerts page.
   if (!r && location.pathname.replace(/\/+$/, "") === "/app/notifications") {
+    liveTvPanel.stop();
     shell.root.classList.add("routed");
     eventPage.hide();
     scenarioPage.hide();

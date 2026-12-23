@@ -5,6 +5,7 @@ import { EN, HI, type ChromeCopy } from "./hi";
 
 const KEYS: Array<keyof ChromeCopy> = [
   "tabToday",
+  "tabLive",
   "tabDesk",
   "tabTickers",
   "tabRecord",
@@ -25,6 +26,7 @@ const KEYS: Array<keyof ChromeCopy> = [
 
 const VIEW_LABELS: Array<[string, string]> = [
   ["today", "Today"],
+  ["live", "Live TV"],
   ["desk", "My Desk"],
   ["tickers", "Tickers"],
   ["record", "Track record"],
@@ -33,6 +35,7 @@ const VIEW_LABELS: Array<[string, string]> = [
 
 const TAB_KEYS: Array<[string, keyof ChromeCopy]> = [
   ["today", "tabToday"],
+  ["live", "tabLive"],
   ["desk", "tabDesk"],
   ["tickers", "tabTickers"],
   ["record", "tabRecord"],
@@ -130,7 +133,7 @@ beforeEach(() => {
 });
 
 it("dictionary: every chrome key exists in both languages and Hindi is never blank", () => {
-  expect(KEYS.length).toBe(17);
+  expect(KEYS.length).toBe(18);
   for (const key of KEYS) {
     expect(typeof EN[key], key).toBe("string");
     expect(EN[key].length, key).toBeGreaterThan(0);

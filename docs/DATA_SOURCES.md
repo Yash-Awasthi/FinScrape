@@ -14,7 +14,7 @@ reimplement** algorithms (clustering, correlation: `server/correlate.py`). fin-s
 
 Seed registry (`finscrape/scrapers/world/feeds.py`). `tier` ∈ wire/gov/intel/mainstream/market;
 `risk` = propaganda risk used for trust weighting. Public RSS endpoints; classification is ours.
-The table is a representative subset of the 37 registered feeds; `/api/feeds` lists them all.
+The table is a representative subset of the 90 registered feeds; `/api/feeds` lists them all.
 
 | key | source | tier | risk | endpoint |
 |---|---|---|---|---|
@@ -70,7 +70,7 @@ short analysis excerpt**, never a full-text archive, and shows the source on eve
 
 | Source family | Published terms | Allowed use here | Commercial use | Terms link |
 |---|---|---|---|---|
-| RSS/Atom outlets in the registry (37 feeds) | each publisher's own feed terms; a feed is a distribution format, not a licence to the article | fetch the feed, store headline/link/short excerpt, attribute the outlet and link back; do not republish the article body | per publisher; some allow with attribution, others (FT, Reuters direct) require a licence | the outlet's own `/terms` page; registry entry names the outlet |
+| RSS/Atom outlets in the registry (90 feeds) | each publisher's own feed terms; a feed is a distribution format, not a licence to the article | fetch the feed, store headline/link/short excerpt, attribute the outlet and link back; do not republish the article body | per publisher; some allow with attribution, others (FT, Reuters direct) require a licence | the outlet's own `/terms` page; registry entry names the outlet |
 | Reuters / AP via Google News RSS | Google News feed terms: personal, non-commercial use only; do not redistribute the feed; attribute Google News and the provider, link to the item | read for non-commercial monitoring only | **not permitted**; replace with Reuters Connect, AP Content Services or GDELT before monetising | https://www.google.com/intl/en_us/news_feed_terms.html |
 | GDELT 2.0 events export | free and open for academic, commercial and government use; no fee; redistribution allowed with citation | read the 15-minute export, keep derived event rows | yes, with the required citation and link | https://www.gdeltproject.org/about.html#termsofuse |
 | ReliefWeb v2 disasters | site terms: personal, non-commercial, no resale/redistribution/compilation/derivatives; partner content may be copyrighted; 1,000 calls/day per appname | read disaster records, keep derived facts (name, type, country, date), attribute ReliefWeb; do not republish report text | **requires permission**; keep the source off for a commercial product until OCHA agrees | https://reliefweb.int/terms-conditions |

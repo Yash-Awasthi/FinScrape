@@ -164,7 +164,8 @@ class WorldRSSScraper(RSSScraperSource):
             return None
 
         age_hours: float | None = None
-        parsed_time = entry.get("published_parsed")
+        # Atom and RDF feeds (gov.uk, DW) carry only an updated date.
+        parsed_time = entry.get("published_parsed") or entry.get("updated_parsed")
         if parsed_time:
             dt = _dt.datetime.fromtimestamp(calendar.timegm(parsed_time), tz=_dt.UTC)
             age_hours = round(
@@ -178,7 +179,7 @@ class WorldRSSScraper(RSSScraperSource):
             title=title,
             text=summary,
             source=f"{self.name}/{feed_name}:{tier_of(feed_name)}",
-            published_at=entry.get("published") or None,
+            published_at=entry.get("published") or entry.get("updated") or None,
             age_hours=age_hours,
             raw_tickers=self.extract_tickers_from_text(f"{title} {summary}"),
         )

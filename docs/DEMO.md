@@ -43,9 +43,9 @@ the README quickstart).
 
 ## 5. Context panels (1 min)
 
-Markets Live and the ticker tape, Sector Heat, Suggestions (most-mentioned tickers),
-Sentiment (Reddit posts per ticker), News Lobby (raw feeds), Live TV, and Dates
-(click a day to filter the feed).
+The market tape, sectors and most-mentioned tickers on Tickers, Live TV (broadcasters'
+own live streams, one player at a time), and the day chart on Today (click a day to
+filter the feed).
 
 ## Honest limits
 

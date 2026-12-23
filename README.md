@@ -39,7 +39,7 @@ against the market move that followed — a hit rate with its sample size, never
 | 🏥 **Source health** | Per-source and per-feed freshness, shown on the dashboard |
 
 Sources: <!-- facts:start feeds -->
-37
+90
 <!-- facts:end --> world RSS feeds (including dedicated geopolitical analysis), the GDELT
 15-minute events export, USGS earthquakes and ReliefWeb disasters, all keyless ([docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)).
 
@@ -139,7 +139,7 @@ make e2e-live    # the built SPA against the real API and a seeded, empty *_test
 ```
 
 <!-- facts:start -->
-2151 pytest cases, 250 Vitest tests and 17 Playwright specs; CI runs all of them. Counted by `python -m scripts.repo_facts`.
+2152 pytest cases, 260 Vitest tests and 18 Playwright specs; CI runs all of them. Counted by `python -m scripts.repo_facts`.
 <!-- facts:end -->
 
 ---

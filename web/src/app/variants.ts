@@ -1,4 +1,4 @@
-// The dashboard has four views. Each tiles the 12-column grid band by band in the
+// The dashboard has six views. Each tiles the 12-column grid band by band in the
 // order listed; every band sums to 12 and every registered panel sits in exactly one
 // view. `layout.test.ts` asserts both, because a mistake hides a panel silently.
 
@@ -9,7 +9,7 @@ export interface PanelSlot {
   rail?: true;
 }
 
-export type ViewId = "today" | "desk" | "tickers" | "record" | "sources";
+export type ViewId = "today" | "live" | "desk" | "tickers" | "record" | "sources";
 
 export const VIEWS: Record<ViewId, { label: string; slots: PanelSlot[] }> = {
   today: {
@@ -23,6 +23,10 @@ export const VIEWS: Record<ViewId, { label: string; slots: PanelSlot[] }> = {
       { id: "scenarios", w: 12, rail: true },
       { id: "stats", w: 12, rail: true },
     ],
+  },
+  live: {
+    label: "Live TV",
+    slots: [{ id: "livetv", w: 12 }],
   },
   desk: {
     label: "My Desk",

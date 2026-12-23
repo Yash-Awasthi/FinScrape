@@ -21,12 +21,13 @@ test("bottom nav lists every view and reaches the thumb", async ({ page }) => {
   expect(box.y + box.height).toBeLessThanOrEqual(VIEWPORT.height);
 
   const links = tabs.locator("a");
-  await expect(links).toHaveCount(5);
-  for (let i = 0; i < 5; i += 1) {
+  await expect(links).toHaveCount(6);
+  for (let i = 0; i < 6; i += 1) {
     const linkBox = await links.nth(i).boundingBox();
     expect(linkBox).not.toBeNull();
     if (!linkBox) continue;
     expect(linkBox.height).toBeGreaterThanOrEqual(44);
+    expect(linkBox.width).toBeGreaterThanOrEqual(44);
   }
 });
 
@@ -35,7 +36,7 @@ test("no horizontal scroll on any view", async ({ page }) => {
   expect(await scrollWidth()).toBeLessThanOrEqual(ALLOWED_SCROLL_WIDTH);
 
   // Track record and Sources carry the wide .grid-table.
-  const labels = ["Today", "My Desk", "Tickers", "Track record", "Sources"];
+  const labels = ["Today", "Live TV", "My Desk", "Tickers", "Track record", "Sources"];
   for (const label of labels) {
     const link = page.getByRole("link", { name: label, exact: true });
     await link.click();

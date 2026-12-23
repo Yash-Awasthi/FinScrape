@@ -296,12 +296,12 @@ implemented in `finscrape/analysis/nlp.py` despite earlier documentation claimin
 | Fact | Measured |
 |---|---|
 | Python files (tracked) | 346 |
-| Test functions (`def test_`) | 1182 |
-| pytest tests collected | 2151 |
-| Vitest tests | 250 |
-| Playwright tests | 17 |
-| Web source files | 90 |
-| World RSS feeds in the registry | 37 |
+| Test functions (`def test_`) | 1183 |
+| pytest tests collected | 2152 |
+| Vitest tests | 260 |
+| Playwright tests | 18 |
+| Web source files | 93 |
+| World RSS feeds in the registry | 90 |
 | Tickers the entity index and topic keywords share | 25 |
 | Ruff errors / files with errors | 174 / 64 |
 | Ruff-clean tracked files | 282 of 346 |

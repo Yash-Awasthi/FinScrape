@@ -5,7 +5,7 @@
 // to the default view rather than rendering an empty page. `writeState` uses
 // `history.replaceState`, so changing a filter never reloads the dashboard.
 
-export const VIEWS = ["today", "desk", "tickers", "record", "sources"] as const;
+export const VIEWS = ["today", "live", "desk", "tickers", "record", "sources"] as const;
 export type ViewId = (typeof VIEWS)[number];
 
 export interface FilterState {

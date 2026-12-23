@@ -4,6 +4,8 @@ Pure/parse-only — no network. The network fetch paths are covered by the docke
 worker run (Phase 3 verify).
 """
 
+from datetime import UTC, datetime, timedelta
+
 from finscrape.analysis.prompts import ANALYSIS_PROMPT, SYSTEM_PROMPT
 from finscrape.fetchers.ingestors import (
     CoinGeckoIngestor,
@@ -226,3 +228,27 @@ def test_every_tier_the_correlation_engine_scores_is_represented():
     assert tiers <= set(_TIER_WEIGHT), (
         f"unscored tier in registry: {tiers - set(_TIER_WEIGHT)}"
     )
+
+
+def test_an_updated_only_entry_is_dated_and_expires():
+    """Atom (gov.uk) and RDF (DW) entries have no published date; undated entries
+    would rank last and never age out."""
+    import feedparser
+
+    from finscrape.fetchers.world import WorldRSSScraper
+
+    now = datetime.now(UTC)
+
+    def entry(when):
+        raw = (
+            '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Sanctions update</title>'
+            f'<link href="https://example.gov/a"/><updated>{when.isoformat()}</updated></entry></feed>'
+        )
+        return feedparser.parse(raw).entries[0]
+
+    scraper = WorldRSSScraper(max_age_hours=24)
+    fresh = scraper._process_entry(entry(now - timedelta(hours=3)), "uk_fcdo")
+    assert fresh is not None
+    assert fresh.age_hours == 3.0
+    assert fresh.published_at
+    assert scraper._process_entry(entry(now - timedelta(hours=48)), "uk_fcdo") is None
