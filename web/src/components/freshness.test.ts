@@ -47,6 +47,17 @@ describe("Freshness", () => {
     f.destroy();
   });
 
+  it("does not call a healthy daily ingest stale, but does after a missed day", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const f = mount(stats("2026-01-01T13:00:00Z", 1440));
+    expect(f.el.classList.contains("stale")).toBe(false);
+    expect(f.el.textContent).toContain("worker runs every 24h");
+    f.update(stats("2025-12-31T12:00:00Z", 1440));
+    expect(f.el.textContent).toContain("stale: no ingest for 2d, expected every 24h");
+    f.destroy();
+  });
+
   it("says so when no ingest was ever recorded", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);

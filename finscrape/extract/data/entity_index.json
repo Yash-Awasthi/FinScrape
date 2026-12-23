@@ -8,8 +8,8 @@
   "refiner": ["VLO", "MPC", "PSX"],
   "refinery": ["VLO", "MPC", "PSX"],
   "gasoline": ["VLO", "MPC", "XOM"],
-  "natural gas": ["LNG", "CTRA", "EQT"],
-  "lng": ["LNG", "CTRA", "EQT"],
+  "natural gas": ["LNG", "EXE", "EQT"],
+  "lng": ["LNG", "EXE", "EQT"],
 
   "strait of hormuz": ["XOM", "CVX", "COP", "RTX", "LMT"],
   "hormuz": ["XOM", "CVX", "COP", "RTX"],

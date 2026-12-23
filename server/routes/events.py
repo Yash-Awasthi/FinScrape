@@ -121,7 +121,7 @@ async def list_events(
 async def stats() -> DashboardStats:
     return DashboardStats(
         **await queries.get_stats(db.pool()),
-        ingest_interval_minutes=get_settings().worker_interval_minutes,
+        ingest_interval_minutes=get_settings().ingest_interval_minutes,
     )
 
 

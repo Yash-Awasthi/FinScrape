@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -172,12 +172,12 @@ def test_an_allowlisted_advisory_passes_until_it_expires(capsys):
         "package": "lxml",
         "reason": "no fixed release on 3.14",
         "owner": "@yash",
-        "expires": (date.today() + timedelta(days=30)).isoformat(),
+        "expires": (datetime.now(UTC).date() + timedelta(days=30)).isoformat(),
     }
     assert audit.run([_advisory()], [entry], strict=True) == 0
     assert "allowlisted" in capsys.readouterr().out
 
-    stale = {**entry, "expires": (date.today() - timedelta(days=1)).isoformat()}
+    stale = {**entry, "expires": (datetime.now(UTC).date() - timedelta(days=1)).isoformat()}
     assert audit.run([_advisory()], [stale], strict=True) == 1
     assert "EXPIRED" in capsys.readouterr().out
 

@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 from server import cache
 from server.circuit import CircuitBreaker, CircuitOpen
 from server.rate_limit import Limiter, client_key
-from server.settings import DEFAULT_API_KEY, get_settings
+from server.settings import DEFAULT_API_KEY, Settings, get_settings
 
 
 def _request(peer: str, xff: str | None = None) -> object:
@@ -162,6 +162,15 @@ def test_default_api_key_is_detectable(monkeypatch):
     get_settings.cache_clear()
     assert get_settings().uses_default_api_key is False
     assert get_settings().api_key != DEFAULT_API_KEY
+
+
+def test_production_quotes_the_daily_ingest_unless_told_otherwise(monkeypatch):
+    monkeypatch.delenv("WORLDFIN_WORKER_INTERVAL_MIN", raising=False)
+    assert Settings().ingest_interval_minutes == 15
+    monkeypatch.setenv("WORLDFIN_ENV", "production")
+    assert Settings().ingest_interval_minutes == 1440
+    monkeypatch.setenv("WORLDFIN_WORKER_INTERVAL_MIN", "60")
+    assert Settings().ingest_interval_minutes == 60
 
 
 def test_production_refuses_default_key_and_open_cors(monkeypatch):

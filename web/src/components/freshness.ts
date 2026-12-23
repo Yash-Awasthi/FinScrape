@@ -6,6 +6,8 @@ import "./freshness.css";
 
 const DEFAULT_INTERVAL = 15;
 const STALE_FACTOR = 3;
+// Three daily intervals would hide a two-day outage, so the slack is capped.
+const MAX_SLACK_MINUTES = 12 * 60;
 const TICK_MS = 30_000;
 
 function clockUTC(iso: string): string {
@@ -13,6 +15,12 @@ function clockUTC(iso: string): string {
   const hh = String(d.getUTCHours()).padStart(2, "0");
   const mm = String(d.getUTCMinutes()).padStart(2, "0");
   return `${hh}:${mm}`;
+}
+
+function span(minutes: number): string {
+  if (minutes < 120) return `${minutes}m`;
+  const h = Math.round(minutes / 60);
+  return h < 48 ? `${h}h` : `${Math.round(h / 24)}d`;
 }
 
 export class Freshness {
@@ -50,15 +58,15 @@ export class Freshness {
     }
     const last = Date.parse(stats.last_update);
     const ageMinutes = Math.max(0, Math.round((Date.now() - last) / 60_000));
-    const stale = ageMinutes > interval * STALE_FACTOR;
+    const stale = ageMinutes > Math.min(interval * STALE_FACTOR, interval + MAX_SLACK_MINUTES);
     this.el.classList.toggle("stale", stale);
     if (stale) {
-      this.el.textContent = `stale: no ingest for ${ageMinutes}m, expected every ${interval}m`;
+      this.el.textContent = `stale: no ingest for ${span(ageMinutes)}, expected every ${span(interval)}`;
       return;
     }
     const next = new Date(last + interval * 60_000).toISOString();
     this.el.textContent =
       `last ingest ${clockUTC(stats.last_update)} UTC (${timeAgo(stats.last_update)} ago)` +
-      ` - next expected by ${clockUTC(next)} UTC (worker runs every ${interval}m)`;
+      ` - next expected by ${clockUTC(next)} UTC (worker runs every ${span(interval)})`;
   }
 }

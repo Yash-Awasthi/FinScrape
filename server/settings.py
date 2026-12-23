@@ -166,6 +166,18 @@ class Settings(BaseSettings):
     metrics_port: int = Field(default=9100, validation_alias="WORLDFIN_METRICS_PORT")
 
     @property
+    def ingest_interval_minutes(self) -> int:
+        """The ingest cadence the dashboard quotes.
+
+        Production has no looping worker: the daily ingest Action does the work, so the
+        loop's default would call every healthy day stale. An explicit value still wins.
+        """
+        explicit = "worker_interval_minutes" in self.model_fields_set
+        if self.env.lower() == "production" and not explicit:
+            return 24 * 60
+        return self.worker_interval_minutes
+
+    @property
     def uses_default_api_key(self) -> bool:
         """True while the mutating routes still accept the published default key."""
         return self.api_key == DEFAULT_API_KEY
