@@ -26,10 +26,10 @@ from urllib.parse import parse_qsl, urlparse, urlunparse
 from webbrowser import open as open_in_browser
 
 from lxml.etree import XPath
-from orjson import JSONDecodeError
-from orjson import loads as json_loads
 from scrapling import __version__
 
+from finscrape.engine.scrapling.core._json import JSONDecodeError
+from finscrape.engine.scrapling.core._json import loads as json_loads
 from finscrape.engine.scrapling.core._types import (
     Any,
     Callable,

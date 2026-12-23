@@ -139,7 +139,7 @@ make e2e-live    # the built SPA against the real API and a seeded, empty *_test
 ```
 
 <!-- facts:start -->
-2140 pytest cases, 250 Vitest tests and 17 Playwright specs; CI runs all of them. Counted by `python -m scripts.repo_facts`.
+2151 pytest cases, 250 Vitest tests and 17 Playwright specs; CI runs all of them. Counted by `python -m scripts.repo_facts`.
 <!-- facts:end -->
 
 ---

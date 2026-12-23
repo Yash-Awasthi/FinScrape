@@ -8,6 +8,7 @@ use the SAME _FakeFetcher so mock state is visible across test files.
 """
 import sys
 import types
+from pathlib import Path
 from unittest.mock import MagicMock
 
 
@@ -19,6 +20,8 @@ def install_fake_engine():
     """
     if "finscrape.engine" not in sys.modules or not hasattr(sys.modules["finscrape.engine"], "_shared"):
         _fake_engine = types.ModuleType("finscrape.engine")
+        # Still a package, so tests of the real submodules can import them.
+        _fake_engine.__path__ = [str(Path(__file__).parents[1] / "finscrape" / "engine")]
         _fake_response = MagicMock()
 
         class _FakeFetcher:

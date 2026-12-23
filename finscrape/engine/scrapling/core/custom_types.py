@@ -3,9 +3,9 @@ from re import IGNORECASE, UNICODE
 from re import compile as re_compile
 from types import MappingProxyType
 
-from orjson import dumps, loads
 from w3lib.html import replace_entities as _replace_entities
 
+from finscrape.engine.scrapling.core._json import dumps, loads
 from finscrape.engine.scrapling.core._types import (
     Any,
     Dict,
@@ -125,8 +125,6 @@ class TextHandler(str):
 
     def json(self) -> Dict:
         """Return JSON response if the response is jsonable otherwise throw error"""
-        # Using str function as a workaround for orjson issue with subclasses of str.
-        # Check this out: https://github.com/ijl/orjson/issues/445
         return loads(str(self))
 
     @overload

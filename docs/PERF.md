@@ -28,12 +28,12 @@ loop stays.** Parallelising this work would need processes, not threads, and the
 wall time is dominated by the model call anyway (see `docs/LOAD.md` and the DEPLOY.md
 model table).
 
-The free-threaded build could not be measured on this machine: the project's hard
-dependency `orjson==3.13.0` publishes no `cp314t` Windows wheel, and the sdist build
-fails at link time, so `uv sync -p 3.14t` cannot complete. That is itself a result: a
-free-threaded deployment would drop a core dependency from the lock. Linux CI keeps the
-manual `.github/workflows/free-threaded.yml` job, which asserts the build imports
-`lxml`, `curl_cffi`, `orjson` and `msgspec` with `sys._is_gil_enabled() == False` — so
+The free-threaded build was not measured on this machine: `orjson==3.13.0` had no
+`cp314t` Windows wheel, and its sdist build failed at link time. `orjson` has since been
+removed (four advisories with no fixed release; the standard library's `json` does its
+job), so that blocker is gone but the measurement has not been repeated. Linux CI keeps
+the manual `.github/workflows/free-threaded.yml` job, which asserts the build imports
+`lxml`, `curl_cffi` and `msgspec` with `sys._is_gil_enabled() == False` — so
 the day the wheels exist, the import gate is already in place.
 
 Re-run: `make bench-ingest`.

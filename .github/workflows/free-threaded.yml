@@ -20,5 +20,5 @@ jobs:
           version: "0.13.0"
           enable-cache: true
       - run: uv sync --locked -p 3.14t --group server --group dev
-      - run: uv run --no-sync python -c "import sys, lxml.etree, curl_cffi, orjson, msgspec; assert not sys._is_gil_enabled()"
+      - run: uv run --no-sync python -c "import sys, lxml.etree, curl_cffi, msgspec; assert not sys._is_gil_enabled()"
       - run: uv run --no-sync pytest -q

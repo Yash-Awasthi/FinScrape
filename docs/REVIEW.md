@@ -61,20 +61,22 @@ that ran the review, so CI compares only the rows the repository itself derives 
 packages, eval rows) and enforces the review date.
 
 <!-- review:start -->
-Reviewed: 2026-11-26
+Reviewed: 2026-12-24
 
 | Measure | Value |
 |---|---|
-| Locked packages | 147 |
-| Licence families | MIT 54, not-installed 37, BSD 30, Apache-2.0 16, MPL 3, PSF 2, custom-text 2, ISC 1, LGPL 1, unknown 1 |
-| Packages needing review | certifi (MPL-2.0)<br>orjson (MPL-2.0 AND (Apache-2.0 OR MIT))<br>peewee (unknown)<br>tld (MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later)<br>tqdm (MPL-2.0 AND MIT) |
+| Locked packages | 146 |
+| Licence families | MIT 54, not-installed 37, BSD 30, Apache-2.0 16, MPL 2, PSF 2, custom-text 2, ISC 1, LGPL 1, unknown 1 |
+| Packages needing review | certifi (MPL-2.0)<br>peewee (unknown)<br>tld (MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later)<br>tqdm (MPL-2.0 AND MIT) |
 | Newest eval row per model | keyword-baseline: 63.8% sector, 100.0% JSON, 2026-11-24 |
 | Configured models with no eval row | qwen3.8-flash:free, mimo-v2.6-flash:free, deepseek-v4.1-flash:free |
 <!-- review:end -->
 
 ## Decisions from the 2026-11-26 review
 
-- `certifi`, `orjson`, `tqdm` (MPL-2.0, file-level copyleft): **keep**. They are
+- `orjson`: **removed** on 2026-12-24. Four advisories (PYSEC-2026-4403 to 4406) had no
+  fixed release, and the standard library's `json` covers every use.
+- `certifi`, `tqdm` (MPL-2.0, file-level copyleft): **keep**. They are
   unmodified dependencies; MPL-2.0 requires no more than keeping their licence text.
 - `tld` (MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later): **keep** under MPL-1.1, the
   option the project selected; the GPL alternatives are not taken.

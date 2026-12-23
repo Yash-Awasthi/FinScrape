@@ -5,8 +5,8 @@ from sqlite3 import connect as db_connect
 from threading import RLock
 
 from lxml.html import HtmlElement
-from orjson import dumps, loads
 
+from finscrape.engine.scrapling.core._json import dumps, loads
 from finscrape.engine.scrapling.core._types import Any, Dict, Optional, cast
 from finscrape.engine.scrapling.core.utils import _StorageTools, log
 
