@@ -39,7 +39,7 @@ export class DeskPanel extends Panel {
   private positionError = "";
 
   constructor(private readonly onSelect: (e: EventOut) => void) {
-    super({ id: "desk", title: "My Desk — followed stories", w: 8, h: 9 });
+    super({ id: "desk", title: "Followed stories", w: 8 });
     window.addEventListener("worldfin:followed", () => void this.load());
   }
 
@@ -91,7 +91,7 @@ export class DeskPanel extends Panel {
       )
       .join("");
     return (
-      `<div class="desk-positions"><div class="desk-sub">Positions — manual, this browser only</div>` +
+      `<div class="desk-positions"><div class="desk-sub">Positions (typed by you, kept in this browser)</div>` +
       `<div class="held-chips">${chips || '<span class="muted">none entered</span>'}</div>` +
       `<form class="desk-position">` +
       `<input name="symbol" placeholder="symbol" autocomplete="off" size="6">` +
@@ -113,7 +113,7 @@ export class DeskPanel extends Panel {
       .join("");
     return (
       `<div class="desk-empty"><p class="empty">Nothing followed yet. A watchlist turns the ` +
-      `whole feed into the handful of stories you actually trade.</p>` +
+      `whole feed into the few stories you follow.</p>` +
       `<p class="muted">Start with one:</p><div class="starters">${buttons}</div>` +
       this.renderPositions() +
       this.renderKeyForm() +
@@ -181,7 +181,7 @@ export class DeskPanel extends Panel {
       .filter((i) => i.kind === "ticker" && !events.some((e) => e.tickers.includes(i.value)))
       .map((i) => escapeHtml(i.value));
     return (
-      `<div class="desk-calls"><div class="desk-sub">Calls — day one, priced or open</div>` +
+      `<div class="desk-calls"><div class="desk-sub">Next-day result of each call</div>` +
       (rows
         ? `<table class="grid-table"><thead><tr><th>Call</th><th>Next day</th></tr></thead>` +
           `<tbody>${rows}</tbody></table>`
@@ -289,7 +289,7 @@ export class ExposurePanel extends Panel {
   private events: EventOut[] = [];
 
   constructor() {
-    super({ id: "exposure", title: "Exposure — held symbols in the desk feed", w: 4, h: 9 });
+    super({ id: "exposure", title: "Exposure of held symbols", w: 4 });
     window.addEventListener("worldfin:desk-events", (event) => {
       this.update((event as CustomEvent<EventOut[]>).detail ?? []);
     });

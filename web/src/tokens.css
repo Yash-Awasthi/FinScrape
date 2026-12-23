@@ -1,7 +1,9 @@
 /* Design tokens: the single source of spacing, type, radius, elevation and colour.
    Both stylesheets import this file first; nothing else in web/src defines a raw
-   colour or a one-off spacing value. Chart colours are the Okabe-Ito palette,
-   distinguishable under deuteranopia and protanopia as well as normal vision. */
+   colour. Surfaces and text are neutral on purpose: colour is spent only on a
+   directional call (up, down), a warning, and the marker that shows what is selected.
+   Chart colours are the Okabe-Ito palette, distinguishable under deuteranopia and
+   protanopia as well as normal vision. */
 :root {
   /* spacing: 4 8 12 16 24 32 48 */
   --space-1: 4px;
@@ -19,79 +21,93 @@
   --font-lg: 20px;
   --font-xl: 24px;
   --font-2xl: 32px;
+  --sans: "Libre Franklin Variable", "Franklin Gothic Medium", "Segoe UI", system-ui, sans-serif;
 
   /* radius */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
   --radius-pill: 999px;
 
-  /* elevation */
-  --elev-1: 0 1px 2px rgb(0 0 0 / 30%);
-  --elev-2: 0 4px 12px rgb(0 0 0 / 35%);
-  --elev-3: 0 12px 32px rgb(0 0 0 / 45%);
+  /* elevation: only things that float above the page cast a shadow */
+  --elev-1: 0 1px 2px rgb(20 24 26 / 12%);
+  --elev-2: 0 4px 14px rgb(20 24 26 / 14%);
+  --elev-3: 0 14px 40px rgb(20 24 26 / 22%);
 
   /* semantic colour */
-  --bg: #0b0e14;
-  --panel: #121621;
-  --panel-2: #0f131b;
-  --panel-head: #171c29;
-  --border: #222a3a;
-  --border-strong: #2e384c;
-  --text: #d8dce4;
-  --text-strong: #f1f3f7;
-  --muted: #8a909b;
-  --accent: #4b8ef7;
-  --accent-bg: #2563eb;
-  --accent-soft: #1b2740;
-  --up: #16c784;
-  --down: #f25b64;
-  --warn: #f5a623;
+  --bg: #f5f6f3;
+  --panel: #fcfdfb;
+  --panel-2: #eceeea;
+  --panel-3: #e4e7e1;
+  --border: #d3d7d0;
+  --border-strong: #8b938d;
+  --rule: #171b1c;
+  --text: #2c3233;
+  --text-strong: #121617;
+  --muted: #5b6462;
+  --accent: #0d5470;
+  --accent-soft: #dde8ec;
+  --up: #06704a;
+  --down: #b42a20;
+  --warn: #855600;
+  --down-soft: #f7e4e1;
+  --down-line: #dfaaa4;
+  --warn-surface: #f6ecd3;
+  --warn-text: #5e3d00;
+  --mark: #ffe15c;
+  --mark-soft: #fff6cc;
+  --on-mark: #121617;
+  --on-ink: #f5f6f3;
+
+  /* globe */
+  --ocean: #e4e9e8;
+  --land: #b9c1bc;
+  --coast: #f5f6f3;
 
   /* chart palette: Okabe-Ito, colour-blind safe */
-  --chart-1: #2b8fd1;
+  --chart-1: #0072b2;
   --chart-2: #e69f00;
   --chart-3: #009e73;
   --chart-4: #cc79a7;
   --chart-5: #56b4e9;
   --chart-6: #d55e00;
   --chart-7: #f0e442;
-  --chart-grid: #2e384c;
-  --chart-axis: #8a909b;
+  --chart-grid: #cdd2cb;
+  --chart-axis: #5b6462;
+}
 
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
-  /* extra app surfaces */
-  --panel-3: #161b27;
-  --border-soft: #232833;
-  --accent-strong: #4c9aff;
-  --down-soft: #2a1215;
-  --down-line: #5c1f25;
-  --bg-deep: #06090f;
-  --up-ink: #06120c;
-  --text-invert: #ffffff;
-
-  /* landing page aliases: same scale, the marketing palette names kept for that sheet */
-  --bg2: #0e1117;
-  --card: #131820;
-  --card2: #161c26;
-  --line: #1e2733;
-  --line2: #2a3543;
-  --txt: #e8eef6;
-  --mut: #8a98ab;
-  --mut2: #5e6b7d;
-  --green: #16c784;
-  --red: #ef4444;
-  --blue: #3b82f6;
-  --amber: #f59e0b;
-  --maxw: 1180px;
-  --landing-mint: #5eead4;
-  --landing-on-accent: #03130c;
-  --landing-dot-red: #ff5f57;
-  --landing-dot-amber: #febc2e;
-  --landing-dot-green: #28c840;
-
-  /* pwa offline banner */
-  --warn-surface: #2a2113;
-  --warn-text: #f1e9d2;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --elev-1: 0 1px 2px rgb(0 0 0 / 40%);
+  --elev-2: 0 4px 14px rgb(0 0 0 / 45%);
+  --elev-3: 0 14px 40px rgb(0 0 0 / 60%);
+  --bg: #161919;
+  --panel: #1c2020;
+  --panel-2: #242929;
+  --panel-3: #2d3333;
+  --border: #343b3a;
+  --border-strong: #727c79;
+  --rule: #c9cfcb;
+  --text: #cfd5d1;
+  --text-strong: #f2f4f1;
+  --muted: #99a39f;
+  --accent: #93c3d6;
+  --accent-soft: #22343b;
+  --up: #63c597;
+  --down: #f08d82;
+  --warn: #e0b25c;
+  --down-soft: #3a2320;
+  --down-line: #6d3c36;
+  --warn-surface: #352c17;
+  --warn-text: #f0dcae;
+  --mark: #f2d14b;
+  --mark-soft: #37331f;
+  --on-mark: #121617;
+  --on-ink: #161919;
+  --ocean: #20292b;
+  --land: #56625f;
+  --coast: #161919;
+  --chart-1: #5aa9d6;
+  --chart-grid: #3a4241;
+  --chart-axis: #99a39f;
 }

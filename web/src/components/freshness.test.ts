@@ -31,9 +31,9 @@ describe("Freshness", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const f = mount(stats("2026-01-02T11:57:00Z"));
-    expect(f.el.textContent).toContain("last ingest 11:57 UTC");
+    expect(f.el.textContent).toContain("Last update 11:57 UTC");
     expect(f.el.textContent).toContain("3m ago");
-    expect(f.el.textContent).toContain("next expected by 12:12 UTC");
+    expect(f.el.textContent).toContain("next due by 12:12 UTC");
     expect(f.el.classList.contains("stale")).toBe(false);
     f.destroy();
   });
@@ -42,7 +42,7 @@ describe("Freshness", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const f = mount(stats("2026-01-02T11:14:00Z", 15));
-    expect(f.el.textContent).toContain("stale: no ingest for 46m, expected every 15m");
+    expect(f.el.textContent).toContain("No new stories for 46m. They normally arrive every 15m.");
     expect(f.el.classList.contains("stale")).toBe(true);
     f.destroy();
   });
@@ -52,9 +52,9 @@ describe("Freshness", () => {
     vi.setSystemTime(NOW);
     const f = mount(stats("2026-01-01T13:00:00Z", 1440));
     expect(f.el.classList.contains("stale")).toBe(false);
-    expect(f.el.textContent).toContain("worker runs every 24h");
+    expect(f.el.textContent).toContain("next due by 13:00 UTC");
     f.update(stats("2025-12-31T12:00:00Z", 1440));
-    expect(f.el.textContent).toContain("stale: no ingest for 2d, expected every 24h");
+    expect(f.el.textContent).toContain("No new stories for 2d. They normally arrive every 24h.");
     f.destroy();
   });
 
@@ -62,7 +62,7 @@ describe("Freshness", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const f = mount(stats(null));
-    expect(f.el.textContent).toContain("no ingest recorded yet");
+    expect(f.el.textContent).toContain("No stories collected yet");
     f.destroy();
   });
 
@@ -70,7 +70,7 @@ describe("Freshness", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const f = mount(stats("2026-01-02T11:57:00Z"));
-    expect(f.el.textContent).toContain("worker runs every 15m");
+    expect(f.el.textContent).toContain("next due by 12:12 UTC");
     f.destroy();
   });
 

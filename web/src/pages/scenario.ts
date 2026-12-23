@@ -1,8 +1,9 @@
 // Scenario page (plan m4.2.2): the cluster's members, its probability with the
 // interval it actually has, the tilt it implies, and the window it was built from.
 
-import { api, type Scenario } from "../api";
+import { API_BASE, api, type Scenario } from "../api";
 import { DASHBOARD } from "../app/routes";
+import { verdictLabel } from "../verdict-chip";
 
 export interface ScenarioMember {
   id: number;
@@ -61,9 +62,9 @@ export function probabilityLine(s: Scenario): string {
   const n = s.n_members ?? s.size;
   const ci = s.ci95;
   if (!ci) {
-    return `${pct}% ? ${n} member call${n === 1 ? "" : "s"} ? one member carries no spread, so no interval`;
+    return `${pct}% · ${n} member call${n === 1 ? "" : "s"} · one member carries no spread, so no interval`;
   }
-  return `${pct}% ? ${n} member calls ? 95% interval ${Math.round(ci[0] * 100)}-${Math.round(ci[1] * 100)}%`;
+  return `${pct}% · ${n} member calls · 95% interval ${Math.round(ci[0] * 100)}-${Math.round(ci[1] * 100)}%`;
 }
 
 const W = 260;
@@ -100,7 +101,7 @@ export async function loadScenarioDetail(
   exclude: number | null,
 ): Promise<ScenarioDetail> {
   const query = exclude === null ? "" : `?exclude=${exclude}`;
-  const res = await fetch(`/api/scenarios/${encodeURIComponent(id)}${query}`, {
+  const res = await fetch(`${API_BASE}/api/scenarios/${encodeURIComponent(id)}${query}`, {
     headers: { Accept: "application/json" },
   });
   if (!res.ok) throw new Error(`scenario ${id} failed (${res.status})`);
@@ -170,7 +171,7 @@ function legs(rows: Scenario["sectors"], label: string): HTMLElement {
       el(
         "span",
         "ev-time",
-        `${leg.direction === "up" ? "up" : "down"} ? tilt ${leg.tilt.toFixed(2)}`,
+        `${leg.direction === "up" ? "up" : "down"} · tilt ${leg.tilt.toFixed(2)}`,
       ),
     );
     list.append(li);
@@ -212,7 +213,7 @@ export function renderScenarioPage(detail: ScenarioDetail): HTMLElement {
       scenario.sample_size
         ? `${scenario.sample_size} scored outcomes behind the tier`
         : "no scored outcomes behind the tier",
-    ].join(" ? "),
+    ].join(" · "),
   );
 
   const grid = el("div", "ev-grid");
@@ -225,7 +226,11 @@ export function renderScenarioPage(detail: ScenarioDetail): HTMLElement {
     a.href = `/app/event/${m.id}`;
     li.append(
       a,
-      el("span", "ev-type", `${m.verdict} ${m.signal_score >= 0 ? "+" : ""}${m.signal_score}`),
+      el(
+        "span",
+        "ev-type",
+        `${verdictLabel(m.verdict)} ${m.signal_score >= 0 ? "+" : ""}${m.signal_score}`,
+      ),
     );
     li.append(
       el(

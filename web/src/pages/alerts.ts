@@ -447,7 +447,7 @@ function buildForm(
     el(
       "p",
       "ev-note",
-      "Conditions are AND-ed. Verdict, sector, topic and event type take one value or a comma-separated any-of list; a ticker condition contains; the score threshold is a lower bound.",
+      "A story must meet every condition. For a list, choose “is any of” and separate the values with commas. The score condition matches that score or higher.",
     ),
     el(
       "p",
@@ -529,7 +529,7 @@ export async function renderAlerts(container: HTMLElement): Promise<void> {
     el(
       "p",
       "ev-note",
-      "A rule watches every new event and sends when all of its conditions hold. Reads work without a key; saving and deleting need the key from My Desk.",
+      "Get a Telegram message when a new story meets all of a rule's conditions. Saving and deleting need the API key from My Desk.",
     ),
     listHost,
     buildForm(status, () => void refresh()),

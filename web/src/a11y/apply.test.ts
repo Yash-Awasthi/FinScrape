@@ -56,7 +56,7 @@ it("names the landmarks", () => {
   expect(document.querySelector(".app-head")!.getAttribute("role")).toBe("banner");
   expect(document.querySelector(".app-head")!.getAttribute("aria-label")).toBe("FinScrape");
   expect(document.querySelector("nav.tabs")!.getAttribute("aria-label")).toBe("views");
-  expect(document.querySelector("main")!.getAttribute("aria-label")).toBe("Market dashboard");
+  expect(document.querySelector("main")!.getAttribute("aria-label")).toBe("Dashboard");
   expect(document.querySelector(".app-rail")!.getAttribute("role")).toBe("complementary");
   expect(document.querySelector(".app-rail")!.getAttribute("aria-label")).toBe("Inspector");
   expect(document.querySelector(".app-main")!.id).toBe("wf-main");
@@ -143,10 +143,31 @@ it("activates a role=button with Space exactly once", () => {
   expect(clicks).toBe(1);
 });
 
-it("computes WCAG contrast for the changed tokens", () => {
-  expect(contrastRatio("#f25b64", "#121621")).toBeCloseTo(5.55, 1);
-  expect(contrastRatio("#ffffff", "#2563eb")).toBeCloseTo(5.17, 1);
-  expect(contrastRatio("#4b8ef7", "#1b2740")).toBeGreaterThanOrEqual(4.6);
+// Every text colour against every surface it sits on, read from the shipped file.
+const tokensCss = readFileSync("src/tokens.css", "utf8");
+const themeTokens = (selector: string): Map<string, string> => {
+  const block = tokensCss.split(selector)[1].split("}")[0];
+  return new Map([...block.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
+};
+const light = themeTokens(":root {");
+it.each([
+  ["light", light],
+  ["dark", new Map([...light, ...themeTokens(':root[data-theme="dark"] {')])],
+])("keeps %s theme text at WCAG AA", (_, tokens) => {
+  const pairs: Array<[string, string]> = [
+    ...["--text", "--text-strong", "--muted", "--accent", "--up", "--down", "--warn"].flatMap(
+      (ink) =>
+        ["--bg", "--panel", "--panel-2", "--mark-soft"].map((s): [string, string] => [ink, s]),
+    ),
+    ["--on-mark", "--mark"],
+    ["--on-ink", "--text-strong"],
+    ["--warn-text", "--warn-surface"],
+    ["--text", "--down-soft"],
+  ];
+  for (const [ink, surface] of pairs) {
+    const ratio = contrastRatio(tokens.get(ink) ?? "", tokens.get(surface) ?? "");
+    expect(ratio, `${ink} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 it("knows which elements need explicit keyboard activation", () => {

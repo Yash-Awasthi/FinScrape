@@ -15,7 +15,7 @@ import { mockBackend } from "./mocks";
 test("the globe chunk is not fetched by a view that does not show it", async ({ page }) => {
   const chunks: string[] = [];
   page.on("request", (req) => {
-    if (/globe\.gl[-.]/.test(req.url())) chunks.push(req.url());
+    if (/\/globe-[^/]*\.js/.test(req.url())) chunks.push(req.url());
   });
   await mockBackend(page);
   await page.goto("/app/#tickers");
@@ -29,7 +29,7 @@ test("the globe chunk is not fetched by a view that does not show it", async ({ 
 test("the globe chunk arrives once Today is shown", async ({ page }) => {
   const chunks: string[] = [];
   page.on("request", (req) => {
-    if (/globe\.gl[-.]/.test(req.url())) chunks.push(req.url());
+    if (/\/globe-[^/]*\.js/.test(req.url())) chunks.push(req.url());
   });
   await mockBackend(page);
   await page.goto("/app/");
@@ -48,7 +48,7 @@ test("LCP is inside the 2.5 s mid-range budget", async ({ page }) => {
     observer.observe({ type: "largest-contentful-paint", buffered: true });
   });
   await page.goto("/app/");
-  await expect(page.locator(".panel-head", { hasText: "Signal Feed" })).toBeVisible();
+  await expect(page.locator(".panel-head", { hasText: "News feed" })).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __lcp?: number }).__lcp ?? 0))
     .toBeGreaterThan(0);

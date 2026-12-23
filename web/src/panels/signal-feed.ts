@@ -7,7 +7,7 @@
 
 import { type EventOut, type Storyline } from "../api";
 import { escapeHtml, timeAgo } from "../util";
-import { verdictChip } from "../verdict-chip";
+import { verdictChip, verdictLabel } from "../verdict-chip";
 import { follow } from "../watchlist";
 import { citeLink } from "../components/citation";
 import { hasFilters, readFilters, writeFilters, type Filters } from "../app/url-filters";
@@ -17,11 +17,11 @@ import { Panel } from "./panel";
  *  keyword-fallback row cannot pass as a model verdict (plan m1.3.2). */
 export function sourceBadge(source: string | undefined): string {
   if (source === "heuristic")
-    return `<span class="src-badge" title="keyword fallback, not a model verdict">heuristic</span>`;
+    return `<span class="src-badge heuristic" title="keyword fallback, not a model verdict">heuristic</span>`;
   if (source === "model_repaired")
     return `<span class="src-badge repaired" title="the model's first reply was invalid; this one was repaired">repaired</span>`;
   if (source === "unknown")
-    return `<span class="src-badge" title="written before the analysis source was recorded">src?</span>`;
+    return `<span class="src-badge" title="written before the analysis source was recorded">judge not recorded</span>`;
   return "";
 }
 
@@ -41,9 +41,16 @@ const topicRank = (topic: string): number => {
   return at === -1 ? TOPIC_ORDER.length : at;
 };
 
+/** Cut at a word, so a preview never ends mid-syllable. */
+function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  return `${text.slice(0, max).replace(/\s+\S*$/, "")}…`;
+}
+
+const PAGE = 25;
+
 /** Tickers as one-tap follows; the label is the ticker, the title says what the tap does. */
 function followable(tickers: string[]): string {
-  if (!tickers.length) return "—";
   return tickers
     .slice(0, 4)
     .map(
@@ -51,7 +58,7 @@ function followable(tickers: string[]): string {
         `<button class="follow" data-kind="ticker" data-value="${escapeHtml(t)}" ` +
         `title="follow ${escapeHtml(t)} on My Desk">${escapeHtml(t)}</button>`,
     )
-    .join(" · ");
+    .join("");
 }
 
 export class SignalFeedPanel extends Panel {
@@ -66,9 +73,11 @@ export class SignalFeedPanel extends Panel {
   private lastEvents: EventOut[] = [];
   // Storylines the user opened stay open across re-renders (WS pushes, filters).
   private readonly expanded = new Set<number>();
+  private rows = PAGE;
+  private remaining = 0;
 
   constructor(private readonly onSelect: (e: EventOut) => void) {
-    super({ id: "feed", title: "Signal Feed — analyzed events", w: 5, h: 9 });
+    super({ id: "feed", title: "News feed", w: 12 });
     // Sector Heat chips re-aim the feed; clicking the active chip again clears it.
     window.addEventListener("worldfin:select-sector", (e) => {
       const sector = (e as CustomEvent<string>).detail;
@@ -150,17 +159,18 @@ export class SignalFeedPanel extends Panel {
     wrap.innerHTML =
       `<div class="feed-filters">` +
       (this.sectorFilter
-        ? `<button class="ffilter sector active" data-sector="${escapeHtml(this.sectorFilter)}" title="clear sector filter">⚡ ${escapeHtml(this.sectorFilter)} ✕</button>`
+        ? `<button class="ffilter sector active" data-sector="${escapeHtml(this.sectorFilter)}" title="clear sector filter">Sector: ${escapeHtml(this.sectorFilter)} ✕</button>`
         : "") +
       (this.sourceFilter
-        ? `<button class="ffilter sector active" data-source="${escapeHtml(this.sourceFilter)}" title="clear source filter">📡 ${escapeHtml(this.sourceFilter)} ✕</button>`
+        ? `<button class="ffilter sector active" data-source="${escapeHtml(this.sourceFilter)}" title="clear source filter">Source: ${escapeHtml(this.sourceFilter)} ✕</button>`
         : "") +
       verdicts
         .map(
           (v) =>
-            `<button class="ffilter${v === this.verdictFilter ? " active" : ""}" data-v="${v}">${v}</button>`,
+            `<button class="ffilter${v === this.verdictFilter ? " active" : ""}" data-v="${v}">${v === "ALL" ? "All" : escapeHtml(verdictLabel(v))}</button>`,
         )
         .join("") +
+      (topics.length ? `<span class="ffilter-sep"></span>` : "") +
       topics
         .map(
           (t) =>
@@ -218,7 +228,19 @@ export class SignalFeedPanel extends Panel {
       },
       true,
     );
+    this.remaining = 0;
     wrap.append(this.buildTable(events));
+    if (this.remaining > 0) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "more";
+      more.textContent = `Show ${Math.min(PAGE, this.remaining)} more of ${this.remaining}`;
+      more.addEventListener("click", () => {
+        this.rows += PAGE;
+        this.update(this.lastEvents);
+      });
+      wrap.append(more);
+    }
     this.setContent(wrap);
   }
 
@@ -244,7 +266,7 @@ export class SignalFeedPanel extends Panel {
 
     if (!shown.length) {
       const lens = this.sourceFilter || this.sectorFilter || this.topicFilter || this.verdictFilter;
-      tbody.innerHTML = `<tr><td class="empty">No signals in ${escapeHtml(lens)}.</td></tr>`;
+      tbody.innerHTML = `<tr><td class="empty">No stories match ${escapeHtml(verdictLabel(lens))}.</td></tr>`;
       table.append(tbody);
       return table;
     }
@@ -279,9 +301,10 @@ export class SignalFeedPanel extends Panel {
     const othersOf = (cl: Storyline, leadId: number): EventOut[] =>
       cl.members.filter((m) => m.id !== leadId && byId.has(m.id)).map((m) => byId.get(m.id)!);
 
-    let rendered = 0; // lead rows count toward the 60-row cap
+    let rendered = 0; // lead rows count toward the page
+    this.remaining = shown.filter((e) => !hideIds.has(e.id)).length - this.rows;
     for (const e of shown) {
-      if (rendered >= 60) break;
+      if (rendered >= this.rows) break;
       if (hideIds.has(e.id)) continue;
       tbody.append(this.rowFor(e));
       rendered += 1;
@@ -312,22 +335,36 @@ export class SignalFeedPanel extends Panel {
       ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener" title="open source article">${escapeHtml(e.subject)}</a>`
       : escapeHtml(e.subject);
     const reasoning = e.reasoning
-      ? `<div class="row-reasoning">${escapeHtml(e.reasoning.slice(0, 110))}${e.reasoning.length > 110 ? "…" : ""}</div>`
+      ? `<div class="row-reasoning">${escapeHtml(clip(e.reasoning, 170))}</div>`
       : "";
     const surging = (window.__wfSuggestions ?? []).filter((s) => e.tickers.includes(s.ticker));
     const badge = surging.length
-      ? `<span class="momentum-badge" title="${escapeHtml(surging.map((s) => s.ticker).join(", "))} in top suggestions">🔥</span>`
+      ? `<span class="momentum-badge" title="among the most mentioned tickers right now">${escapeHtml(surging.map((s) => s.ticker).join(", "))} in the news</span>`
       : "";
     const nOrder = (e.second_order_effects ?? []).filter(Boolean).length;
     const chainBadge = nOrder
-      ? `<span class="chain-badge" title="${nOrder} second-order effect${nOrder > 1 ? "s" : ""} — open the signal to see the chain">→${nOrder}</span>`
+      ? `<span class="chain-badge" title="open the story to read them">${nOrder} knock-on effect${nOrder > 1 ? "s" : ""}</span>`
       : "";
+    // Only a directional call earns colour; the rest of the scale stays grey.
+    const tone = e.verdict === "INVEST" ? " up" : e.verdict === "PULL_OUT" ? " down" : "";
+    const meta = [
+      verdictChip(e.verdict),
+      `<span title="the model's stated confidence">${Math.round(e.confidence * 100)}% confident</span>`,
+      `${timeAgo(e.timestamp)} ago`,
+      citeLink(e),
+      chainBadge,
+      badge,
+      sourceBadge(e.analysis_source),
+      e.divergence_flag
+        ? '<span class="warn" title="the model and the text disagree on direction">divergent</span>'
+        : "",
+    ].filter(Boolean);
     tr.innerHTML =
-      `<td>${verdictChip(e.verdict)}` +
-      ` <b>${e.signal_score >= 0 ? "+" : ""}${e.signal_score}</b>` +
-      `<span class="row-meta">${badge}${chainBadge}${sourceBadge(e.analysis_source)}${Math.round(e.confidence * 100)}% · ${followable(e.tickers)}` +
-      ` · ${timeAgo(e.timestamp)} · ${citeLink(e)}${e.divergence_flag ? ' · <span class="warn" title="the model and the text disagree on direction">divergent</span>' : ""}</span>` +
-      `<div class="subj">${subject}</div>${reasoning}</td>`;
+      `<td><div class="fr">` +
+      `<b class="fr-score${tone}" title="score, from -5 to +5">${e.signal_score > 0 ? "+" : ""}${e.signal_score}</b>` +
+      `<div class="fr-main"><div class="subj">${subject}</div>${reasoning}` +
+      `<span class="row-meta">${meta.join(" · ")}</span></div>` +
+      `<div class="fr-tk">${followable(e.tickers)}</div></div></td>`;
     for (const chip of tr.querySelectorAll<HTMLButtonElement>(".follow")) {
       chip.addEventListener("click", (ev) => {
         ev.stopPropagation(); // a follow is not a row selection

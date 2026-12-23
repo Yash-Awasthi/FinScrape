@@ -53,7 +53,7 @@ export class Freshness {
     const interval = stats.ingest_interval_minutes || DEFAULT_INTERVAL;
     if (!stats.last_update || Number.isNaN(Date.parse(stats.last_update))) {
       this.el.classList.remove("stale");
-      this.el.textContent = "no ingest recorded yet";
+      this.el.textContent = "No stories collected yet";
       return;
     }
     const last = Date.parse(stats.last_update);
@@ -61,12 +61,12 @@ export class Freshness {
     const stale = ageMinutes > Math.min(interval * STALE_FACTOR, interval + MAX_SLACK_MINUTES);
     this.el.classList.toggle("stale", stale);
     if (stale) {
-      this.el.textContent = `stale: no ingest for ${span(ageMinutes)}, expected every ${span(interval)}`;
+      this.el.textContent = `No new stories for ${span(ageMinutes)}. They normally arrive every ${span(interval)}.`;
       return;
     }
     const next = new Date(last + interval * 60_000).toISOString();
     this.el.textContent =
-      `last ingest ${clockUTC(stats.last_update)} UTC (${timeAgo(stats.last_update)} ago)` +
-      ` - next expected by ${clockUTC(next)} UTC (worker runs every ${span(interval)})`;
+      `Last update ${clockUTC(stats.last_update)} UTC (${timeAgo(stats.last_update)} ago)` +
+      `, next due by ${clockUTC(next)} UTC`;
   }
 }

@@ -41,9 +41,13 @@ const unitFor = (symbol: string, label: string): string => {
   return "USD";
 };
 
+/** The unit is set small beside its number, so ten tiles stay one line high each. */
+const priceHtml = (text: string): string =>
+  escapeHtml(text).replace(/ (USD|pts)$/, " <small>$1</small>");
+
 export class MarketPanel extends Panel {
   constructor() {
-    super({ id: "market", title: "Live market", w: 12, h: 4 });
+    super({ id: "market", title: "Markets", w: 12 });
     this.el.addEventListener("click", (e) => {
       const symbol = (e.target as HTMLElement).closest<HTMLElement>("[data-symbol]")?.dataset
         .symbol;
@@ -85,7 +89,7 @@ export class MarketPanel extends Panel {
           `title="${escapeHtml(label)} — open chart">` +
           `<span class="mkt-label">${escapeHtml(label)}</span>` +
           `<span class="mkt-price num" title="${escapeHtml(label)} in ${escapeHtml(unit)}">` +
-          `${formatMetric(metricFor(q.symbol), q.price)}</span>` +
+          `${priceHtml(formatMetric(metricFor(q.symbol), q.price))}</span>` +
           `<span class="mkt-change num" style="color:${color}">${arrow} ${formatMetric("change", q.change_percent)}</span>` +
           chart({
             values: q.spark,
@@ -93,8 +97,9 @@ export class MarketPanel extends Panel {
             decimals: 2,
             fromZero: false,
             stroke: color,
+            axes: false,
             width: 150,
-            height: 56,
+            height: 28,
           }) +
           `</button>`
         );

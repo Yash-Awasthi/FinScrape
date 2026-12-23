@@ -39,7 +39,7 @@ it("tells same-ticker cards apart by their event and says what the tier means", 
   await painted();
   const text = panel.el.textContent ?? "";
   for (const s of subjects) expect(text).toContain(s);
-  expect(text).toContain("PULL_OUT · RTX");
+  expect(text).toContain("Pull out · RTX");
   expect(text).toContain("prior only, no outcomes yet");
   expect(text).not.toContain("emp.share");
 });

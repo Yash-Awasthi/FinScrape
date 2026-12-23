@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 import { Panel, type PanelConfig } from "./panel";
 
-const base: PanelConfig = { id: "t", title: "T", w: 4, h: 3 };
+const base: PanelConfig = { id: "t", title: "T", w: 4 };
 
 describe("deterministic panel grid", () => {
-  it("spans its declared width/height", () => {
+  it("spans its declared width and lets the content set the height", () => {
     const p = new Panel(base);
     expect(p.el.style.gridColumn).toBe("span 4");
-    expect(p.el.style.gridRow).toBe("span 3");
+    expect(p.el.style.gridRow).toBe("");
   });
 
   it("caps the span at the 12-column grid", () => {
-    const p = new Panel({ id: "t2", title: "T2", w: 16, h: 2 });
+    const p = new Panel({ id: "t2", title: "T2", w: 16 });
     expect(p.el.style.gridColumn).toBe("span 12");
   });
 

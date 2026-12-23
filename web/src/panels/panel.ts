@@ -10,7 +10,6 @@ export interface PanelConfig {
   id: string;
   title: string;
   w: number; // column span (of the 12-col grid)
-  h: number; // row span
 }
 
 export class Panel {
@@ -41,9 +40,8 @@ export class Panel {
   }
 
   applyGrid(): void {
-    const { w, h } = this.cfg;
-    this.el.style.gridColumn = `span ${Math.min(w, 12)}`;
-    this.el.style.gridRow = `span ${h}`;
+    // Height follows the content: the page scrolls, not each panel.
+    this.el.style.gridColumn = `span ${Math.min(this.cfg.w, 12)}`;
   }
 
   /** Debounced so rapid live updates coalesce into one paint. */

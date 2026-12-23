@@ -1,5 +1,7 @@
 import "./styles.css";
 
+import { initTheme } from "./theme";
+
 import { api } from "./api";
 import { VIEWS, allPanelIds, isView, type ViewId } from "./app/variants";
 import { Shell } from "./app/shell";
@@ -36,6 +38,7 @@ import { installPermalinks } from "./pages/permalink";
 import { Store } from "./state";
 import { RealtimeClient, wsUrl, type WSMessage } from "./ws";
 
+initTheme();
 const store = new Store();
 const inspector = new Inspector(() => store.select(null));
 const banner = new BreakingNewsBanner();
@@ -50,11 +53,11 @@ const shell = new Shell(
 const layout = new PanelLayoutManager();
 
 const feedPanel = new SignalFeedPanel((e) => store.select(e));
-const globePanel = new Panel({ id: "globe", title: "Globe", w: 7, h: 9 });
+const globePanel = new Panel({ id: "globe", title: "Globe", w: 12 });
 const deskPanel = new DeskPanel((e) => store.select(e));
 const exposurePanel = new ExposurePanel();
 const statsPanel = new StatsPanel();
-const datesPanel = new CalendarPanel((day) => void loadDay(day));
+const datesPanel = new CalendarPanel((day) => void (day ? loadDay(day) : loadAll()));
 const scenarioPanel = new ScenarioPanel();
 const suggestionsPanel = new SuggestionsPanel();
 const candlesPanel = new CandlesPanel(
@@ -96,6 +99,7 @@ shell.mount(app);
 shell.bannerSlot.append(freshness.el, banner.el);
 layout.mount(shell.grid);
 shell.railSlot.append(inspector.el);
+layout.rail = shell.railSlot;
 const eventPage = new EventPageView();
 const scenarioPage = new ScenarioPageView();
 const alertsPage = new AlertsPageView();
@@ -176,6 +180,11 @@ window.addEventListener("popstate", () => {
 // globe.gl (+three.js) is ~1.8MB — its own chunk, imported on the first Today view
 // rather than on module load, so the shell paints before it is even requested.
 let globe: GlobeView | null = null;
+let markFeedPainted = (): void => {};
+const feedPainted = new Promise<void>((resolve) => {
+  markFeedPainted = resolve;
+  window.setTimeout(resolve, 4000); // a slow or dead API must not cost the globe
+});
 let globeLoading = false;
 function sizeGlobe(): void {
   if (!globe) return;
@@ -187,14 +196,17 @@ function ensureGlobe(): void {
   // later, and a fast click to another view should not mount a globe off-screen.
   if (globe || globeLoading || currentView !== "today") return;
   globeLoading = true;
-  void import("./globe/globe").then(({ GlobeView }) => {
-    globeLoading = false;
-    if (currentView !== "today") return;
-    globePanel.body.replaceChildren();
-    globe = new GlobeView(globePanel.body, (e) => store.select(e));
-    sizeGlobe();
-    globe.setEvents(store.get().events);
-  });
+  // Building the outlines holds the main thread, so the feed gets painted first.
+  void feedPainted
+    .then(() => import("./globe/globe"))
+    .then(({ GlobeView }) => {
+      globeLoading = false;
+      if (currentView !== "today") return;
+      globePanel.body.replaceChildren();
+      globe = new GlobeView(globePanel.body, (e) => store.select(e));
+      sizeGlobe();
+      globe.setEvents(store.get().events);
+    });
 }
 window.addEventListener("resize", sizeGlobe);
 
@@ -202,8 +214,15 @@ window.addEventListener("resize", sizeGlobe);
 // array actually changed (loads / WS pushes), never on row clicks/selection.
 let lastGlobeEvents: EventOut[] | null = null;
 let lastSelectedId: number | null = null;
+let hadSelection = false;
 store.subscribe((s) => {
   shell.setConnection(s.connection);
+  const hasSelection = s.selected !== null;
+  if (hasSelection !== hadSelection) {
+    hadSelection = hasSelection;
+    shell.root.classList.toggle("has-selection", hasSelection);
+    requestAnimationFrame(sizeGlobe); // the globe gives the story some of its height
+  }
   if (s.events !== lastGlobeEvents) {
     lastGlobeEvents = s.events;
     feedPanel.update(s.events);
@@ -245,6 +264,21 @@ window.addEventListener("keydown", (e) => {
 async function loadAll(): Promise<void> {
   // A full load means the live feed, not a calendar day.
   dayScope = false;
+  exposurePanel.update([]);
+  // The free host has one CPU: what is on screen asks first, the other views after it.
+  const visible = new Set(VIEWS[currentView].slots.map((s) => s.id));
+  const own = [
+    deskPanel,
+    scenarioPanel,
+    marketPanel,
+    suggestionsPanel,
+    sectorPanel,
+    accuracyPanel,
+    predictionPanel,
+    outcomesPanel,
+    sourceHealthPanel,
+  ];
+  const first = Promise.allSettled(own.filter((p) => visible.has(p.cfg.id)).map((p) => p.load()));
   // allSettled: one missing backend endpoint must never blank the whole load.
   const [events, stats, correlations, dates] = await Promise.allSettled([
     api.events({ limit: 200 }),
@@ -253,6 +287,8 @@ async function loadAll(): Promise<void> {
     api.dates(),
   ]);
   if (events.status === "fulfilled") store.setEvents(events.value);
+  // One frame to render the rows, one more for the browser to paint them.
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(markFeedPainted, 50)));
   if (stats.status === "fulfilled") {
     store.setStats(stats.value);
     refresher.note(stats.value);
@@ -270,17 +306,8 @@ async function loadAll(): Promise<void> {
   // The chart opens on the most-covered ticker rather than a fixed symbol.
   const top = window.__wfSuggestions[0]?.ticker;
   if (top) candlesPanel.setSymbol(top);
-  await Promise.allSettled([
-    scenarioPanel.load(),
-    marketPanel.load(),
-    suggestionsPanel.load(),
-    candlesPanel.load(),
-    sectorPanel.load(),
-    accuracyPanel.load(),
-    predictionPanel.load(),
-    outcomesPanel.load(),
-    sourceHealthPanel.load(),
-  ]);
+  await Promise.allSettled([first, candlesPanel.load()]);
+  await Promise.allSettled(own.filter((p) => !visible.has(p.cfg.id)).map((p) => p.load()));
 }
 
 async function loadDay(day: string): Promise<void> {

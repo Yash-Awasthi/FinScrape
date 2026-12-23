@@ -6,7 +6,7 @@ import { Panel } from "./panel";
 const painted = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 function feed(id = "feed"): Panel {
-  return new Panel({ id, title: id, w: 5, h: 9 });
+  return new Panel({ id, title: id, w: 5 });
 }
 
 function rows(...ids: number[]): string {

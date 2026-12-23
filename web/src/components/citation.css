@@ -1,8 +1,7 @@
 .cite {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--muted);
   text-decoration: none;
-  white-space: nowrap;
 }
 
 .cite:hover,

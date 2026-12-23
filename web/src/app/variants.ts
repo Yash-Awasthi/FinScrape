@@ -5,7 +5,8 @@
 export interface PanelSlot {
   id: string;
   w: number;
-  h: number;
+  /** Sits in the side rail with the picked story instead of the main column. */
+  rail?: true;
 }
 
 export type ViewId = "today" | "desk" | "tickers" | "record" | "sources";
@@ -14,44 +15,45 @@ export const VIEWS: Record<ViewId, { label: string; slots: PanelSlot[] }> = {
   today: {
     label: "Today",
     slots: [
-      // The advice first; everything under it is the evidence.
-      { id: "scenarios", w: 12, h: 6 },
-      { id: "feed", w: 5, h: 9 },
-      { id: "globe", w: 7, h: 9 },
-      { id: "stats", w: 4, h: 4 },
-      { id: "calendar", w: 8, h: 4 },
+      // Pick a day, read its stories; where they happened and what they add up to
+      // sit beside them.
+      { id: "calendar", w: 12 },
+      { id: "feed", w: 12 },
+      { id: "globe", w: 12, rail: true },
+      { id: "scenarios", w: 12, rail: true },
+      { id: "stats", w: 12, rail: true },
     ],
   },
   desk: {
     label: "My Desk",
     slots: [
       // The followed feed first; the tally beside it is a counter, not a recommendation.
-      { id: "desk", w: 8, h: 9 },
-      { id: "exposure", w: 4, h: 9 },
+      { id: "desk", w: 8 },
+      { id: "exposure", w: 4 },
     ],
   },
   tickers: {
     label: "Tickers",
     slots: [
-      { id: "market", w: 12, h: 4 },
-      { id: "suggestions", w: 4, h: 9 },
-      { id: "candles", w: 8, h: 9 },
-      { id: "sectors", w: 12, h: 5 },
+      { id: "market", w: 12 },
+      { id: "suggestions", w: 4 },
+      { id: "candles", w: 8 },
+      { id: "sectors", w: 12 },
     ],
   },
   record: {
     label: "Track record",
     slots: [
-      { id: "accuracy", w: 6, h: 7 },
-      { id: "prediction", w: 6, h: 7 },
-      { id: "outcomes", w: 12, h: 8 },
+      { id: "accuracy", w: 6 },
+      { id: "prediction", w: 6 },
+      { id: "outcomes", w: 12 },
     ],
   },
   sources: {
     label: "Sources",
     slots: [
-      { id: "sources", w: 6, h: 8 },
-      { id: "correlations", w: 6, h: 8 },
+      { id: "sources", w: 6 },
+      { id: "correlations", w: 6 },
     ],
   },
 };

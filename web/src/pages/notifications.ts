@@ -3,6 +3,7 @@
 // the read mark is a PATCH and does need one (stored in My Desk).
 
 import { API_BASE, getJSON } from "../api";
+import { verdictLabel } from "../verdict-chip";
 import { apiKey } from "../watchlist";
 
 export interface AlertNotification {
@@ -93,7 +94,7 @@ function toggleSvg(read: boolean): SVGSVGElement {
 }
 
 function verdictBadge(verdict: string | null): HTMLElement {
-  return el("span", "verdict-badge", verdict ?? "unscored");
+  return el("span", "verdict-badge", verdict ? verdictLabel(verdict) : "unscored");
 }
 
 export function renderNotifications(feed: NotificationsFeed): HTMLElement {
@@ -129,7 +130,7 @@ export function renderNotifications(feed: NotificationsFeed): HTMLElement {
     const meta = el(
       "span",
       "row-meta",
-      `${row.rule_name ?? "rule"} . ${row.action_type} . ${row.status}`,
+      `${row.rule_name ?? "rule"} · ${row.action_type} · ${row.status}`,
     );
     li.append(toggle, link, verdictBadge(row.event_verdict), meta);
     const when = el("time", "muted", row.fired_at);

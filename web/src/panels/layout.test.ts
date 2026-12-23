@@ -4,7 +4,7 @@ import { VIEWS, allPanelIds } from "../app/variants";
 import { PanelLayoutManager } from "./layout";
 import { Panel } from "./panel";
 
-const panel = (id: string) => new Panel({ id, title: id, w: 6, h: 2 });
+const panel = (id: string) => new Panel({ id, title: id, w: 6 });
 
 describe("VIEWS", () => {
   it("puts each panel in exactly one view", () => {
@@ -29,9 +29,28 @@ describe("applyVariant", () => {
     const layout = new PanelLayoutManager();
     layout.add(panel("a"));
     layout.add(panel("b"));
-    layout.applyVariant([{ id: "a", w: 6, h: 2 }]);
+    layout.applyVariant([{ id: "a", w: 6 }]);
     expect(layout.get("a")!.el.style.display).toBe("");
     expect(layout.get("b")!.el.style.display).toBe("none");
+  });
+});
+
+describe("the rail", () => {
+  it("moves a rail slot beside the grid and back again", () => {
+    const layout = new PanelLayoutManager();
+    layout.rail = document.createElement("div");
+    const a = layout.add(panel("a"));
+    layout.applyVariant([{ id: "a", w: 12, rail: true }]);
+    expect(a.el.parentElement).toBe(layout.rail);
+    layout.applyVariant([{ id: "a", w: 12 }]);
+    expect(a.el.parentElement).toBe(layout.el);
+  });
+
+  it("keeps rail slots in the grid when there is no rail", () => {
+    const layout = new PanelLayoutManager();
+    const a = layout.add(panel("a"));
+    layout.applyVariant([{ id: "a", w: 12, rail: true }]);
+    expect(a.el.parentElement).toBe(layout.el);
   });
 });
 

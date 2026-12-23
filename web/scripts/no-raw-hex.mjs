@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.resolve(here, "../src");
 const tokenFile = path.resolve(srcDir, "tokens.css");
-const hex = /#[0-9a-fA-F]{3,8}\b/g;
+// An href="#feed" is a link, not a colour.
+const hex = /(?<!href=")#[0-9a-fA-F]{3,8}\b/g;
 
 const files = [];
 function walk(dir) {

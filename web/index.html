@@ -3,279 +3,217 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FinScrape — See what moves markets, before it's news</title>
+    <title>FinScrape: world news, scored for the stocks it moves</title>
     <meta
       name="description"
-      content="FinScrape ingests geopolitics + world news, resolves which tickers and sectors each event moves, judges first- and second-order impact on a live globe, and proves the calls were right over time."
+      content="FinScrape reads world news, names the companies each story affects, and calls a direction. Then it checks every call against the price and publishes the result, misses included."
     />
     <link rel="canonical" href="https://winfin.pages.dev/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#0b0e13" />
+    <meta name="theme-color" content="#f5f6f3" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FinScrape" />
-    <meta property="og:title" content="FinScrape — See what moves markets, before it's news" />
+    <meta property="og:title" content="World news, scored for the stocks it moves" />
     <meta
       property="og:description"
-      content="Geopolitics and world news turned into auditable ticker and sector calls, with the track record to prove them."
+      content="Every call is checked against the price and published, misses included."
     />
     <meta property="og:url" content="https://winfin.pages.dev/" />
     <meta property="og:image" content="https://winfin.pages.dev/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="FinScrape — See what moves markets, before it's news" />
+    <meta name="twitter:title" content="World news, scored for the stocks it moves" />
     <meta
       name="twitter:description"
-      content="Geopolitics and world news turned into auditable ticker and sector calls, with the track record to prove them."
+      content="Every call is checked against the price and published, misses included."
     />
     <meta name="twitter:image" content="https://winfin.pages.dev/og.png" />
-    <!-- Preconnect to font origins -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Preload critical font weights (Inter 400-800, JetBrains Mono 400-700) -->
-    <link
-      rel="preload"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
-      as="style"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
-    <!-- Landing page JS as module (deferred by default) -->
     <script type="module" src="/src/landing/landing.ts"></script>
   </head>
   <body>
-    <div class="bg-grid" aria-hidden="true"></div>
-    <div class="bg-glow" aria-hidden="true"></div>
-
-    <!-- NAV -->
-    <header class="nav">
-      <a class="brand" href="#top">
-        <span class="brand-dot"></span> <span>FIN<span class="brand-fin">SCRAPE</span></span>
-      </a>
-      <nav class="nav-links">
-        <a href="#how">How it works</a>
-        <a href="#features">Features</a>
-        <a href="#proof">Proof</a>
-        <a href="#depth">Under the hood</a>
-        <a href="https://github.com/Yash-Awasthi/FinScrape" target="_blank" rel="noopener"
-          >GitHub</a
-        >
+    <header class="top">
+      <a class="brand" href="/">FinScrape</a>
+      <nav aria-label="Page">
+        <a href="#record">Track record</a>
+        <a href="#how">How a call is made</a>
+        <a href="#inside">What's inside</a>
+        <a href="https://github.com/Yash-Awasthi/FinScrape">GitHub</a>
       </nav>
-      <a class="btn btn-primary" href="/app/">Launch dashboard →</a>
+      <a class="btn" href="/app/">Open dashboard</a>
     </header>
 
-    <!-- HERO -->
-    <section class="hero" id="top">
-      <div class="hero-copy">
-        <div class="eyebrow">
-          <span class="pulse"></span>
-          <span id="live-eyebrow">LIVE · WORLD EVENTS → MARKET CALLS</span>
+    <main>
+      <section class="hero">
+        <h1>World news, scored for the stocks it moves.</h1>
+        <div class="hero-side">
+          <p>
+            FinScrape reads <span id="feed-count">37</span> news feeds, names the companies each
+            story affects, and calls a direction. Then it checks the call against the price and
+            publishes the result, right or wrong.
+          </p>
+          <p class="actions">
+            <a class="btn" href="/app/">Open dashboard</a>
+            <a class="more-link" href="#record">See the track record</a>
+          </p>
         </div>
-        <h1>See what moves markets — <span class="grad">before it's news.</span></h1>
-        <p class="lede">
-          FinScrape ingests geopolitics + world news, resolves
-          <em>which tickers and sectors</em> each event moves, judges first- and second-order impact
-          on a live globe — and <em>proves the calls were right</em> over time.
+      </section>
+
+      <section class="calls" aria-labelledby="calls-title">
+        <div class="calls-head">
+          <h2 id="calls-title">Latest scored calls</h2>
+          <p id="calls-note"></p>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Story</th>
+                <th scope="col">Call</th>
+                <th scope="col">Tickers</th>
+                <th scope="col">After 4 days, vs S&amp;P 500</th>
+              </tr>
+            </thead>
+            <tbody id="calls"></tbody>
+          </table>
+        </div>
+        <p class="fine">
+          The last column is signed toward the call: a plus means the tickers went the way the call
+          said, compared with the S&amp;P 500 fund SPY.
         </p>
-        <div class="hero-cta">
-          <a class="btn btn-primary lg" href="/app/">Launch the dashboard →</a>
-          <a
-            class="btn btn-ghost lg"
-            href="https://github.com/Yash-Awasthi/FinScrape"
-            target="_blank"
-            rel="noopener"
-            >View the source</a
-          >
+      </section>
+
+      <section class="record" id="record">
+        <div>
+          <h2>How often the calls come right</h2>
+          <p>
+            A coin flip would sit on the 50% line. Each bar shows the range the true rate probably
+            falls in, so a short bar is better evidence than a high number.
+          </p>
+          <p class="fine" id="record-note"></p>
         </div>
-        <div class="hero-mini" id="hero-stats"></div>
-      </div>
-      <div class="hero-globe">
-        <div class="globe-host" id="globe"></div>
-        <div class="float-card fc-1">
-          <div id="fc-calls">
-            <div class="fc-row">
-              <span class="chip invest">INVEST</span><b>NVDA</b><span class="up">+4</span>
-            </div>
-            <div class="fc-row">
-              <span class="chip pull">PULL_OUT</span><b>XOM</b><span class="down">−3</span>
-            </div>
+        <div class="plot" id="plot"></div>
+      </section>
+
+      <section class="how" id="how">
+        <h2>How a call is made</h2>
+        <p class="lead">One real story from 31 October 2026, from headline to result.</p>
+        <ol>
+          <li>
+            <h3>The story arrives</h3>
+            <p class="quote">
+              Intel plunges 30% on weak guidance, triggering $1T semiconductor selloff
+            </p>
+            <p>
+              Feeds range from wire services and central banks to conflict data. Copies of the same
+              story are merged, so ten reprints count once.
+            </p>
+          </li>
+          <li>
+            <h3>Companies are named</h3>
+            <p class="tickers">INTC NVDA AMD MU AVGO TSM ASML <span>and 7 more</span></p>
+            <p>
+              A ticker is kept only when the article supports it. Symbols a model makes up are
+              dropped.
+            </p>
+          </li>
+          <li>
+            <h3>A direction is called</h3>
+            <p class="big down">Pull out, &minus;4</p>
+            <p>
+              A language model scores the story from &minus;5 to +5 and gives its reasons. A keyword
+              check runs beside it, and a disagreement caps the score at 2.
+            </p>
+          </li>
+          <li>
+            <h3>The price decides</h3>
+            <p class="big up">Right, by 10.6 points</p>
+            <p>
+              Scored the next day, then against SPY after 2 and 4 trading days.
+              <a href="/app/event/22730">Read the full record of this call</a>.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="inside" id="inside">
+        <h2>What's inside</h2>
+        <a class="shot" href="/app/" aria-label="Open the dashboard">
+          <picture>
+            <source srcset="/dashboard-dark.jpg" media="(prefers-color-scheme: dark)" />
+            <img
+              src="/dashboard.jpg"
+              width="1440"
+              height="900"
+              loading="lazy"
+              alt="The dashboard: a feed of scored stories with their tickers, a histogram of stories per day, and a globe showing where they happened"
+            />
+          </picture>
+        </a>
+        <dl>
+          <div>
+            <dt>Today</dt>
+            <dd>
+              Every story with its score, reasons and tickers. Filter by call or topic, jump to any
+              day, or pick a place on the globe.
+            </dd>
           </div>
-          <div class="fc-meta" id="fc-meta">example calls · live ones load from the API</div>
-        </div>
-        <div class="float-card fc-2">
-          <div class="fc-break">⚡ BREAKING · STRAIT OF HORMUZ</div>
-          <div class="fc-meta">wire + gov + intel corroborated</div>
-        </div>
-      </div>
-    </section>
+          <div>
+            <dt>Knock-on effects</dt>
+            <dd>
+              What follows from a story: a closed strait raises war-risk premiums, reroutes tankers
+              and lifts gas prices elsewhere.
+            </dd>
+          </div>
+          <div>
+            <dt>Tickers</dt>
+            <dd>A price chart for any symbol, next to the calls that named it.</dd>
+          </div>
+          <div>
+            <dt>My Desk</dt>
+            <dd>Follow sectors and tickers, and see only the stories that touch them.</dd>
+          </div>
+          <div>
+            <dt>Patterns across sources</dt>
+            <dd>
+              A flag when unrelated kinds of source carry the same story, or when a price moves with
+              no news to explain it.
+            </dd>
+          </div>
+          <div>
+            <dt>Scenarios</dt>
+            <dd>
+              Related stories grouped into one situation, with the sectors and tickers it leans on
+              and every member story listed.
+            </dd>
+          </div>
+          <div>
+            <dt>Alerts</dt>
+            <dd>A Telegram message when a story matches your rule, with quiet hours.</dd>
+          </div>
+          <div>
+            <dt>Source health</dt>
+            <dd>Which feeds are live, which are stale, and when each one last answered.</dd>
+          </div>
+        </dl>
+      </section>
 
-    <!-- TICKER -->
-    <div class="ticker" aria-hidden="true">
-      <div class="ticker-track" id="ticker"></div>
-    </div>
+      <section class="limits">
+        <h2>What it can't do</h2>
+        <ul>
+          <li>It doesn't trade, and it isn't financial advice.</li>
+          <li>
+            It runs once a day on free hosting. The first visit after a quiet spell can take up to a
+            minute to load.
+          </li>
+          <li>A past hit rate is a record. It doesn't forecast the next call.</li>
+        </ul>
+      </section>
+    </main>
 
-    <!-- THESIS / STATS -->
-    <section class="band">
-      <div class="band-grid">
-        <div class="stat"><b id="stat-events">9,700+</b><label>world events analysed</label></div>
-        <div class="stat">
-          <b id="stat-feeds">32</b><span>+2</span><label>world feeds + GDELT and USGS</label>
-        </div>
-        <div class="stat">
-          <b id="stat-hit">—</b
-          ><label id="stat-hit-label">next-day raw hit-rate on scored calls</label>
-        </div>
-        <div class="stat">
-          <b id="stat-spy">—</b><label id="stat-spy-label">+2 / +4 days vs SPY hit-rate</label>
-        </div>
-      </div>
-    </section>
-
-    <!-- HOW IT WORKS -->
-    <section class="section" id="how">
-      <div class="sec-head">
-        <span class="kicker">THE THESIS</span>
-        <h2>Turn global events into auditable market calls.</h2>
-      </div>
-      <div class="steps">
-        <div class="step">
-          <span class="step-n">01</span>
-          <h3>Ingest</h3>
-          <p>
-            Geopolitics + world news across wire, gov, and intel tiers, plus keyless data APIs —
-            GDELT conflict events and USGS earthquakes.
-          </p>
-        </div>
-        <div class="step">
-          <span class="step-n">02</span>
-          <h3>Resolve</h3>
-          <p>
-            Which companies, tickers, and sectors the event moves — role-tagged primary / competitor
-            / supplier / regulator.
-          </p>
-        </div>
-        <div class="step">
-          <span class="step-n">03</span>
-          <h3>Judge</h3>
-          <p>
-            First- and second-order impact, a verdict (INVEST / PULL_OUT / OBSERVE / CAUTIOUS) and a
-            −5…+5 score.
-          </p>
-        </div>
-        <div class="step">
-          <span class="step-n">04</span>
-          <h3>Prove</h3>
-          <p>
-            Every call scored against the realized price move — hit-rate, by-verdict, and an equity
-            curve you can audit.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- PRODUCT PREVIEW (lazy iframe) -->
-    <section class="section" id="product">
-      <div class="sec-head">
-        <span class="kicker">LIVE PRODUCT</span>
-        <h2>A live world map with market consequence attached.</h2>
-      </div>
-      <div class="frame">
-        <div class="frame-bar">
-          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-          <span class="frame-url">winfin.pages.dev/app</span>
-        </div>
-        <iframe
-          class="frame-app"
-          src="/app/"
-          title="FinScrape live dashboard"
-          loading="lazy"
-          width="100%"
-          height="500"
-        ></iframe>
-        <a class="frame-launch btn btn-primary" href="/app/">Open the live dashboard →</a>
-      </div>
-    </section>
-
-    <!-- FEATURES -->
-    <section class="section" id="features">
-      <div class="sec-head">
-        <span class="kicker">OPERATING SYSTEM FOR EVENT RISK</span>
-        <h2>Every headline becomes a tradable reasoning chain.</h2>
-      </div>
-      <div class="grid" id="features-grid"></div>
-    </section>
-
-    <!-- PROOF -->
-    <section class="section" id="proof">
-      <div class="sec-head">
-        <span class="kicker">WHY IT'S TRUSTWORTHY</span>
-        <h2>Every verdict has a chain of custody.</h2>
-      </div>
-      <div class="pillars">
-        <div class="pillar">
-          <h3>Calibrated</h3>
-          <p>
-            Scores are −5…+5 with explicit thresholds; ±5 reserved for genuinely extraordinary
-            events. AI and heuristics cross-check.
-          </p>
-        </div>
-        <div class="pillar">
-          <h3>Explainable</h3>
-          <p>
-            Every call carries its reasoning, affected companies and second-order effects; an
-            on-demand multi-agent council adds consensus <em>and</em> dissent — never a black box.
-          </p>
-        </div>
-        <div class="pillar">
-          <h3>Open proof</h3>
-          <p>
-            Hit-rate is backtested against realized moves and shown openly, with an equity curve.
-            Open-source core (MIT).
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- DEPTH / UNDER THE HOOD -->
-    <section class="section" id="depth">
-      <div class="sec-head">
-        <span class="kicker">UNDER THE HOOD</span>
-        <h2>The depth is the product.</h2>
-      </div>
-      <div class="depth-grid">
-        <div class="dg">
-          <b id="dg-feeds">32</b><label>curated world feeds (wire · gov · intel)</label>
-        </div>
-        <div class="dg"><b>4</b><label>keyless live data APIs</label></div>
-        <div class="dg"><b>8</b><label>analyst-persona AI agents</label></div>
-        <div class="dg"><b>4</b><label>dashboard views</label></div>
-        <div class="dg">
-          <b>Qwen · MiMo</b><label>analysis models, primary + fallback (free tier)</label>
-        </div>
-        <div class="dg"><b>790+</b><label>tests · ruff · pyright green in CI</label></div>
-        <div class="dg"><b>Postgres</b><label>asyncpg + content-hash dedup</label></div>
-        <div class="dg"><b>$0</b><label>fully free-tier deployment</label></div>
-      </div>
-    </section>
-
-    <!-- FINAL CTA -->
-    <section class="cta-band">
-      <h2>Ingest the world. <span class="grad">Trade the signal.</span></h2>
-      <a class="btn btn-primary lg" href="/app/">Launch the dashboard →</a>
-    </section>
-
-    <footer class="footer">
-      <div class="brand">
-        <span class="brand-dot"></span> <span>FIN<span class="brand-fin">SCRAPE</span></span>
-      </div>
-      <div class="foot-links">
-        <a href="https://github.com/Yash-Awasthi/FinScrape" target="_blank" rel="noopener"
-          >GitHub</a
-        >
-        <a href="/app/">Dashboard</a>
-        <a href="#top">Top</a>
-      </div>
-      <p class="disclaimer">FinScrape is market intelligence, not financial advice.</p>
+    <footer>
+      <span class="brand">FinScrape</span>
+      <a href="/app/">Dashboard</a>
+      <a href="https://github.com/Yash-Awasthi/FinScrape">Source code, MIT licence</a>
     </footer>
   </body>
 </html>

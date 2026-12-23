@@ -56,13 +56,13 @@ describe("offlineNotice", () => {
 
 describe("panel states", () => {
   it("starts as a skeleton", () => {
-    const panel = new Panel({ id: "t", title: "T", w: 4, h: 3 });
+    const panel = new Panel({ id: "t", title: "T", w: 4 });
     expect(panel.body.firstElementChild?.classList.contains("skeleton")).toBe(true);
   });
 
   it("keeps one error strip no matter how many failures land", () => {
     const fn = vi.fn();
-    const panel = new Panel({ id: "t", title: "T", w: 4, h: 3 });
+    const panel = new Panel({ id: "t", title: "T", w: 4 });
     panel.showError("nope", fn);
     panel.showError("again", fn);
     const strips = panel.body.querySelectorAll(".state-error");
@@ -71,7 +71,7 @@ describe("panel states", () => {
   });
 
   it("clears the strip after a good load", () => {
-    const panel = new Panel({ id: "t", title: "T", w: 4, h: 3 });
+    const panel = new Panel({ id: "t", title: "T", w: 4 });
     panel.showError("nope");
     panel.clearError();
     expect(panel.body.querySelector(".state-error")).toBeNull();

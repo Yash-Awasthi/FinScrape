@@ -6,6 +6,7 @@ import { api, verdictColor, type EventOut } from "../api";
 import { sourceLabel, signed } from "../util";
 import { citeLink } from "../components/citation";
 import { DASHBOARD } from "../app/routes";
+import { verdictLabel } from "../verdict-chip";
 
 export interface ScoreTrace {
   input: number;
@@ -258,7 +259,10 @@ function tickersBlock(ev: EventPageData): HTMLElement {
   const roles = new Map(
     (ev.affected_entities ?? []).filter((e) => e.ticker).map((e) => [e.ticker as string, e]),
   );
-  for (const ticker of ev.tickers ?? []) {
+  // Symbols the excerpt never names share one line instead of repeating the same note.
+  const unnamed = (ev.tickers ?? []).filter((t) => !backingSentence(ev.excerpt ?? "", t));
+  const grouped = unnamed.length > 2 ? new Set(unnamed) : new Set<string>();
+  for (const ticker of (ev.tickers ?? []).filter((t) => !grouped.has(t))) {
     const li = el("li");
     const head = el("div", "ev-ticker-head");
     head.append(el("b", "", ticker));
@@ -277,6 +281,19 @@ function tickersBlock(ev: EventPageData): HTMLElement {
     );
     list.append(li);
   }
+  if (grouped.size) {
+    const li = el("li");
+    li.append(
+      el("b", "", [...grouped].join(", ")),
+      el(
+        "p",
+        "ev-note",
+        "The stored excerpt does not name these symbols; they came from the entity index or the model.",
+      ),
+      citeP("ev-cite", citeLink(ev, "tickers")),
+    );
+    list.append(li);
+  }
   if (!list.childElementCount) list.append(el("li", "empty", "No ticker survived grounding."));
   return section("Tickers", list);
 }
@@ -287,7 +304,7 @@ export function renderEventPage(ev: EventPageData): HTMLElement {
   back.href = DASHBOARD;
 
   const head = el("header", "ev-head");
-  const verdict = el("span", "ev-verdict", ev.verdict);
+  const verdict = el("span", "ev-verdict", verdictLabel(ev.verdict));
   verdict.style.color = verdictColor(ev.verdict);
   head.append(
     verdict,
@@ -297,15 +314,17 @@ export function renderEventPage(ev: EventPageData): HTMLElement {
 
   const meta = el("p", "ev-meta");
   meta.textContent = [
-    ev.event_type,
+    ev.event_type.replace(/_/g, " "),
     ev.sector_impact || ev.sector || "sector not recorded",
-    ev.analysis_source ? `written by ${ev.analysis_source}` : "source not recorded",
+    ev.analysis_source && ev.analysis_source !== "unknown"
+      ? `written by ${ev.analysis_source}`
+      : "judge not recorded",
     ev.model_name || "",
     `confidence ${Math.round((ev.confidence ?? 0) * 100)}%`,
     ev.timestamp ? new Date(ev.timestamp).toUTCString() : "",
   ]
     .filter(Boolean)
-    .join(" ? ");
+    .join(" · ");
 
   const grid = el("div", "ev-grid");
   grid.append(

@@ -1,77 +1,20 @@
 import "./landing.css";
 
 import { API_BASE } from "../api";
-import { cssVar, resolveColor } from "../tokens";
-import { hitLabel, hitValue, spyLabel, type AccuracyLike } from "./rates";
-import { verdictTitle } from "../verdict-chip";
+import { initTheme } from "../theme";
+import { escapeHtml, fmtPct } from "../util";
+import { verdictLabel, verdictTitle } from "../verdict-chip";
+import { plotRows, windowLabel, type AccuracyLike } from "./rates";
+import { SNAPSHOT_ACCURACY, SNAPSHOT_CALLS, type ScoredCall } from "./snapshot";
 
-// ---- content ----------------------------------------------------------------
-const FEATURES: [string, string, string][] = [
-  [
-    "🌍",
-    "Live globe",
-    "Every event geolocated, colored by verdict. Click a point for the full reasoning chain.",
-  ],
-  [
-    "🎯",
-    "Event → ticker resolution",
-    "A Strait-of-Hormuz headline becomes XOM, CVX, RTX, ZIM — with per-entity impact.",
-  ],
-  [
-    "🔗",
-    "Second-order effects",
-    "The knock-on chain: war-risk premiums, rerouting, LNG spillover, insurer exposure.",
-  ],
-  [
-    "⚖️",
-    "Multi-agent AI council",
-    "On demand, analyst personas deliberate a call and surface consensus and dissent.",
-  ],
-  [
-    "📈",
-    "Accuracy proof",
-    "Every call scored next day and against SPY at +2 and +4 days. A hit rate is a past record with its sample size, window and interval — not a forecast of the next move.",
-  ],
-  [
-    "🛰️",
-    "Correlation engine",
-    "Flags when 3+ independent source-types corroborate a story — before it's news.",
-  ],
-  [
-    "⚡",
-    "Breaking-news detection",
-    "Wire + gov + intel triangulation fires a banner the moment a story converges.",
-  ],
-  ["🔔", "Telegram alerts", "Push INVEST / PULL_OUT signals straight to your phone."],
-  ["📊", "Ticker view", "Every ticker the news named, its chart, and the calls that moved it."],
-  ["⏱️", "Freshness guaranteed", "Only news ≤24h old, with per-source health monitoring."],
-];
-
-function fill(): void {
-  const grid = document.getElementById("features-grid");
-  if (grid)
-    grid.innerHTML = FEATURES.map(
-      ([ic, t, d]) => `<div class="card"><div class="ic">${ic}</div><h3>${t}</h3><p>${d}</p></div>`,
-    ).join("");
-
-  const mini = document.getElementById("hero-stats");
-  if (mini)
-    mini.innerHTML = `<span><b id="mini-events">9,700+</b> events analysed</span><span><b>32</b> world feeds</span><span><b>$0</b> free-tier</span>`;
-}
-
-// ---- live numbers from the API (the static copy stands in while it wakes) ----
-interface LiveEvent {
-  subject: string;
-  verdict: string;
-  signal_score: number;
-  tickers: string[];
-}
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// The plot's fixed scale. Wide enough for any honest rate here, and it never stretches
+// to make a small edge look large.
+const LO = 0.4;
+const HI = 0.7;
 
 async function getJSON<T>(path: string): Promise<T | null> {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 20000);
+  const timer = setTimeout(() => ctl.abort(), 70_000); // a cold start takes up to 50 s
   try {
     const res = await fetch(API_BASE + path, { signal: ctl.signal });
     return res.ok ? ((await res.json()) as T) : null;
@@ -82,166 +25,88 @@ async function getJSON<T>(path: string): Promise<T | null> {
   }
 }
 
-function setText(id: string, text: string): void {
+function setHtml(id: string, html: string): void {
   const el = document.getElementById(id);
-  if (el) el.textContent = text;
+  if (el) el.innerHTML = html;
 }
 
-function callRow(e: LiveEvent): string {
-  const up = e.signal_score > 0;
-  const score = `${up ? "+" : e.signal_score < 0 ? "−" : ""}${Math.abs(e.signal_score)}`;
-  const chip = e.verdict === "INVEST" ? "invest" : "pull";
+function day(iso: string): string {
+  return new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+function callRow(c: ScoredCall): string {
+  const tone = c.verdict === "INVEST" ? "up" : "down";
+  const more = c.tickers.length > 4 ? ` +${c.tickers.length - 4}` : "";
+  const verdict = c.correct4 === null ? "Too close to call" : c.correct4 ? "Right" : "Wrong";
+  const result = c.correct4 === null ? "" : c.correct4 ? "up" : "down";
   return (
-    `<div class="fc-row"><span class="chip ${chip}" title="${esc(verdictTitle(e.verdict))}">${esc(e.verdict)}</span>` +
-    `<b>${esc(e.tickers[0])}</b><span class="${up ? "up" : "down"}">${score}</span></div>`
+    `<tr><td>${day(c.timestamp)}</td>` +
+    `<td class="story"><a href="/app/event/${c.event_id}">${escapeHtml(c.subject)}</a></td>` +
+    `<td class="${tone}" title="${escapeHtml(verdictTitle(c.verdict))}">${escapeHtml(verdictLabel(c.verdict))}</td>` +
+    `<td>${escapeHtml(c.tickers.slice(0, 4).join(", "))}${more}</td>` +
+    `<td><b class="${result}">${verdict}</b> ${fmtPct(c.ex4)}</td></tr>`
+  );
+}
+
+function showCalls(calls: ScoredCall[], live: boolean): void {
+  setHtml("calls", calls.map(callRow).join(""));
+  const right = calls.filter((c) => c.correct4).length;
+  const when = `${day(calls[calls.length - 1].timestamp)} to ${day(calls[0].timestamp)}`;
+  setHtml(
+    "calls-note",
+    `${right} of these ${calls.length} came right, ${when}.${live ? "" : " Saved copy; loading the latest."}`,
+  );
+}
+
+function showRecord(acc: AccuracyLike): void {
+  const at = (v: number): string =>
+    `${(((Math.min(HI, Math.max(LO, v)) - LO) / (HI - LO)) * 100).toFixed(1)}%`;
+  const rows = plotRows(acc)
+    .map((r) => {
+      const [lo, hi] = r.ci95;
+      const range = `${Math.round(lo * 100)}% to ${Math.round(hi * 100)}%`;
+      return (
+        `<div class="plot-row"><span class="plot-label">${r.label}</span>` +
+        `<span class="plot-track" role="img" aria-label="${r.label}: ${Math.round(r.rate * 100)}%, probably ${range}, from ${r.n} calls">` +
+        `<i class="coin" style="left:${at(0.5)}"></i>` +
+        `<i class="range" style="left:${at(lo)};right:calc(100% - ${at(hi)})"></i>` +
+        `<i class="point" style="left:${at(r.rate)}"></i></span>` +
+        `<b>${Math.round(r.rate * 100)}%</b><span class="plot-n">${r.n} calls, ${range}</span></div>`
+      );
+    })
+    .join("");
+  setHtml(
+    "plot",
+    rows +
+      `<div class="plot-axis"><span style="left:0">40%</span>` +
+      `<span style="left:${at(0.5)}">50%, a coin flip</span><span style="left:100%">70%</span></div>`,
+  );
+  setHtml(
+    "record-note",
+    `Calls made ${escapeHtml(windowLabel(acc.window))}. Next-day moves under 1% are not counted either way.`,
   );
 }
 
 async function live(): Promise<void> {
-  const [stats, accuracy, feeds, recent] = await Promise.all([
-    getJSON<{ total_events: number }>("/api/stats"),
+  const [accuracy, feeds, outcomes] = await Promise.all([
     getJSON<AccuracyLike>("/api/accuracy"),
     getJSON<{ feeds: unknown[] }>("/api/feeds"),
-    getJSON<{ events: LiveEvent[] }>("/api/events?limit=60"),
+    getJSON<{ outcomes: ScoredCall[] } | ScoredCall[]>("/api/outcomes?limit=20"),
   ]);
-  if (stats?.total_events) {
-    const n = stats.total_events.toLocaleString("en-US");
-    setText("stat-events", n);
-    setText("mini-events", n);
-    setText("live-eyebrow", `LIVE · ${n} EVENTS ANALYSED`);
-  }
-  if (feeds?.feeds?.length) {
-    setText("stat-feeds", String(feeds.feeds.length));
-    setText("dg-feeds", String(feeds.feeds.length));
-  }
-  // Every rate on this page carries n, the window it covers and a 95% interval; below 30
-  // scored calls there is no rate to show at all (plan m1.4.3).
-  if (accuracy) {
-    setText("stat-hit", hitValue(accuracy));
-    setText("stat-hit-label", hitLabel(accuracy));
-  }
-  const spy = accuracy?.vs_spy;
-  if (spy?.d4 && spy.d4.scored >= 30) {
-    setText("stat-spy", `${Math.round(spy.d4.hit_rate * 100)}%`);
-    setText("stat-spy-label", spyLabel(spy));
-  }
-
-  const events = (recent?.events ?? []).filter((e) => e.tickers?.length);
-  const directional = events.filter((e) => e.verdict === "INVEST" || e.verdict === "PULL_OUT");
-  const calls = document.getElementById("fc-calls");
-  if (calls && directional.length >= 2) {
-    calls.innerHTML = directional.slice(0, 2).map(callRow).join("");
-    setText("fc-meta", "latest directional calls");
-  }
-  const track = document.getElementById("ticker");
-  if (track && events.length) {
-    const items = events
-      .slice(0, 16)
-      .map((e) => {
-        const cls = e.signal_score > 0 ? "green" : e.signal_score < 0 ? "red" : "mut";
-        return `<span><b>${esc(e.tickers[0])}</b> <i style="color:var(--${cls})">${esc(e.verdict)} ${e.signal_score > 0 ? "+" : ""}${e.signal_score}</i></span>`;
-      })
-      .join("");
-    track.innerHTML = items + items; // duplicate for a seamless loop
-  }
+  if (feeds?.feeds?.length) setHtml("feed-count", String(feeds.feeds.length));
+  if (accuracy?.scored) showRecord(accuracy);
+  const rows = Array.isArray(outcomes) ? outcomes : (outcomes?.outcomes ?? []);
+  // Only calls whose four days are up: an open one has no result to show.
+  const closed = rows.filter((r) => r.ex4 !== null && r.tickers.length > 0).slice(0, 6);
+  if (closed.length >= 3) showCalls(closed, true);
+  else setHtml("calls-note", "The live list is unavailable, so this is a saved copy.");
 }
 
-// ---- count-up + reveal ------------------------------------------------------
-function animate(): void {
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        e.target.classList.add("in");
-        const el = e.target as HTMLElement;
-        if (el.dataset.to) {
-          const to = Number(el.dataset.to);
-          let n = 0;
-          const step = Math.max(1, Math.round(to / 28));
-          const tick = () => {
-            n = Math.min(to, n + step);
-            el.textContent = String(n);
-            if (n < to) requestAnimationFrame(tick);
-          };
-          tick();
-        }
-        io.unobserve(e.target);
-      }
-    },
-    { threshold: 0.3 },
-  );
-  document
-    .querySelectorAll(".step,.card,.mode,.pillar,.dg,.sec-head,.frame,.stat")
-    .forEach((el) => {
-      el.classList.add("reveal");
-      io.observe(el);
-    });
-  document.querySelectorAll<HTMLElement>(".count").forEach((el) => io.observe(el));
-}
-
-// ---- hero globe (lazy globe.gl) --------------------------------------------
-async function globe(): Promise<void> {
-  const host = document.getElementById("globe");
-  if (!host || window.innerWidth < 560) return;
-  try {
-    const { default: Globe } = await import("globe.gl");
-    const pts = [
-      [26.5, 56.2, resolveColor(cssVar("--down"))],
-      [24.0, 121.0, resolveColor(cssVar("--amber"))],
-      [40.7, -74.0, resolveColor(cssVar("--up"))],
-      [51.5, -0.1, resolveColor(cssVar("--blue"))],
-      [35.7, 139.7, resolveColor(cssVar("--up"))],
-      [25.2, 55.3, resolveColor(cssVar("--down"))],
-      [1.35, 103.8, resolveColor(cssVar("--up"))],
-      [-23.5, -46.6, resolveColor(cssVar("--amber"))],
-      [55.7, 37.6, resolveColor(cssVar("--down"))],
-      [37.6, -122.4, resolveColor(cssVar("--up"))],
-      [19.4, -99.1, resolveColor(cssVar("--blue"))],
-      [-33.9, 151.2, resolveColor(cssVar("--up"))],
-    ].map(([lat, lng, color]) => ({ lat, lng, color }));
-    const arcs = [
-      [26.5, 56.2, 51.5, -0.1],
-      [24.0, 121.0, 37.6, -122.4],
-      [55.7, 37.6, 51.5, -0.1],
-      [25.2, 55.3, 1.35, 103.8],
-      [40.7, -74.0, 51.5, -0.1],
-    ].map(([sl, sg, el, eg]) => ({ sl, sg, el, eg }));
-
-    const g = (Globe as any)()(host)
-      .backgroundColor("rgba(0,0,0,0)")
-      .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-night.jpg")
-      .atmosphereColor(resolveColor(cssVar("--up")))
-      .atmosphereAltitude(0.18)
-      .pointsData(pts)
-      .pointLat("lat")
-      .pointLng("lng")
-      .pointColor("color")
-      .pointAltitude(0.04)
-      .pointRadius(0.42)
-      .arcsData(arcs)
-      .arcStartLat("sl")
-      .arcStartLng("sg")
-      .arcEndLat("el")
-      .arcEndLng("eg")
-      .arcColor(() => [resolveColor(cssVar("--up")), "rgba(22,199,132,0)"])
-      .arcDashLength(0.5)
-      .arcDashGap(1)
-      .arcDashAnimateTime(2200)
-      .arcStroke(0.5);
-
-    const sz = () => g.width(host.clientWidth).height(host.clientHeight);
-    sz();
-    window.addEventListener("resize", sz);
-    g.controls().autoRotate = true;
-    g.controls().autoRotateSpeed = 0.7;
-    g.controls().enableZoom = false;
-    g.pointOfView({ lat: 20, lng: 30, altitude: 2.4 });
-  } catch {
-    host.innerHTML = ""; // degrade silently if globe fails
-  }
-}
-
-fill();
-animate();
-void globe();
+initTheme();
+showCalls(SNAPSHOT_CALLS, false);
+showRecord(SNAPSHOT_ACCURACY);
 void live();

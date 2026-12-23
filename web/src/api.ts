@@ -408,7 +408,7 @@ export const api = {
 
 export const VERDICT_COLOR: Record<string, string> = {
   INVEST: cssVar("--up"),
-  OBSERVE: cssVar("--accent"),
+  OBSERVE: cssVar("--muted"),
   CAUTIOUS: cssVar("--warn"),
   PULL_OUT: cssVar("--down"),
 };

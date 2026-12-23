@@ -12,7 +12,7 @@ describe("sourceBadge", () => {
   });
 
   it("marks rows written before the source was recorded", () => {
-    expect(sourceBadge("unknown")).toContain("src?");
+    expect(sourceBadge("unknown")).toContain("judge not recorded");
   });
 
   it("keeps model-judged rows clean", () => {

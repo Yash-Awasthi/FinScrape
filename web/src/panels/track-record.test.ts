@@ -65,7 +65,7 @@ it("marks each scored call right, wrong or still open", async () => {
   const cells = [...panel.el.querySelectorAll("tbody td")].map((td) => td.textContent);
   expect(cells).toEqual([
     "2026-10-01",
-    "PULL_OUT",
+    "Pull out",
     "Strait closed to tankers",
     "XOM",
     "✓ +2.5%",

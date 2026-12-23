@@ -47,7 +47,7 @@ const DETAIL: ScenarioDetail = {
 };
 
 it("states the probability with its member count and interval", () => {
-  expect(probabilityLine(DETAIL.scenario)).toBe("74% ? 2 member calls ? 95% interval 60-88%");
+  expect(probabilityLine(DETAIL.scenario)).toBe("74% · 2 member calls · 95% interval 60-88%");
   expect(probabilityLine({ ...DETAIL.scenario, ci95: null, n_members: 1 })).toContain(
     "one member carries no spread",
   );

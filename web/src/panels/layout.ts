@@ -8,6 +8,8 @@ import type { PanelSlot } from "../app/variants";
 export class PanelLayoutManager {
   readonly el: HTMLElement;
   private panels = new Map<string, Panel>();
+  /** Where `rail` slots go; without one they stay in the grid. */
+  rail: HTMLElement | null = null;
 
   constructor(columns = 12) {
     this.el = document.createElement("div");
@@ -33,12 +35,12 @@ export class PanelLayoutManager {
     for (const slot of slots) {
       const panel = this.panels.get(slot.id);
       if (!panel) continue;
+      const host = (slot.rail && this.rail) || this.el;
+      if (panel.el.parentElement !== host) host.append(panel.el);
       panel.el.style.display = "";
       panel.el.style.order = String(order++);
       panel.el.style.gridColumn = `span ${Math.min(slot.w, 12)}`;
-      panel.el.style.gridRow = `span ${slot.h}`;
       panel.el.dataset.w = String(slot.w);
-      panel.el.style.setProperty("--h", String(slot.h));
     }
     for (const [id, panel] of this.panels) {
       if (!want.has(id)) panel.el.style.display = "none";

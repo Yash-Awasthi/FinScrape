@@ -20,10 +20,10 @@ import {
 } from "../api";
 import { escapeHtml, fmtPct, sourceLabel, timeAgo } from "../util";
 import { cssVar } from "../tokens";
-import { verdictChip } from "../verdict-chip";
+import { verdictChip, verdictLabel } from "../verdict-chip";
 import { follow } from "../watchlist";
 import { scenarioHref } from "../components/citation";
-import { VIZ_COLORS, barChart, calibration, columns, signColor, sparkline } from "./viz";
+import { VIZ_COLORS, barChart, calibration, signColor, sparkline } from "./viz";
 import { Panel } from "./panel";
 import { hasSample, rateText } from "./rate";
 
@@ -39,13 +39,16 @@ const SIGNAL_MEANING: Record<string, string> = {
   prediction_leads_news: "the analysis expects a large move the news has barely covered",
 };
 
+// These detectors report a price move, so their value is a percentage.
+const MOVE_SIGNALS = new Set(["explained_market_move", "silent_divergence"]);
+
 export class CorrelationPanel extends Panel {
   constructor() {
-    super({ id: "correlations", title: "Correlation signals", w: 6, h: 8 });
+    super({ id: "correlations", title: "Patterns across sources", w: 6 });
   }
   update(signals: Correlation[]): void {
     if (!signals.length) {
-      this.setContent('<p class="empty">No correlation signals in this window.</p>');
+      this.setContent('<p class="empty">No patterns in this window.</p>');
       return;
     }
     const rows = signals
@@ -55,8 +58,10 @@ export class CorrelationPanel extends Panel {
         const meaning = SIGNAL_MEANING[s.signal_type] ?? "";
         return (
           `<li><span><b>${escapeHtml(s.signal_type.replace(/_/g, " "))}</b> · ${id}` +
-          (typeof value === "number" ? ` · ${value.toFixed(1)}` : "") +
-          ` <span class="muted">${Math.round(s.confidence * 100)}% · ${timeAgo(s.detected_at)} ago</span></span>` +
+          (typeof value === "number"
+            ? ` · ${MOVE_SIGNALS.has(s.signal_type) ? fmtPct(value) : value.toFixed(1)}`
+            : "") +
+          ` <span class="muted">${Math.round(s.confidence * 100)}% confident · ${timeAgo(s.detected_at)} ago</span></span>` +
           (meaning ? `<span class="muted">${escapeHtml(meaning)}</span>` : "") +
           `</li>`
         );
@@ -66,9 +71,26 @@ export class CorrelationPanel extends Panel {
   }
 }
 
+/** "real estate" and "real_estate" are one sector: add the counts, weight the averages. */
+export function mergeSpellings(sectors: Sector[]): Sector[] {
+  const byName = new Map<string, Sector>();
+  for (const s of sectors) {
+    const key = s.sector.toLowerCase().replace(/_/g, " ");
+    const seen = byName.get(key);
+    if (!seen) {
+      byName.set(key, s);
+      continue;
+    }
+    const n = seen.event_count + s.event_count;
+    const avg = (seen.avg_score * seen.event_count + s.avg_score * s.event_count) / n;
+    byName.set(key, { ...seen, event_count: n, avg_score: Number(avg.toFixed(2)) });
+  }
+  return [...byName.values()].sort((a, b) => b.event_count - a.event_count);
+}
+
 export class SectorPanel extends Panel {
   constructor() {
-    super({ id: "sectors", title: "Sector heat", w: 12, h: 5 });
+    super({ id: "sectors", title: "Sectors", w: 12 });
   }
   async load(): Promise<void> {
     try {
@@ -77,40 +99,39 @@ export class SectorPanel extends Panel {
       this.setContent('<p class="empty">Sector data unavailable.</p>');
     }
   }
-  private render(sectors: Sector[]): void {
+  private render(all: Sector[]): void {
+    const sectors = mergeSpellings(all);
     if (!sectors.length) return this.setContent('<p class="empty">No sector signals yet.</p>');
     const maxCount = Math.max(...sectors.map((s) => s.event_count));
     const wrap = document.createElement("div");
-    wrap.className = "sector-grid";
-    wrap.innerHTML = sectors
-      .map((s) => {
-        // chip size scales with event_count; color runs green→red by avg score
-        const em = (0.95 + (s.event_count / maxCount) * 0.6).toFixed(2);
-        const score = s.avg_score;
-        const color =
-          score <= -2
-            ? VIZ_COLORS.down
-            : score < 0
-              ? cssVar("--warn")
-              : score <= 2
-                ? cssVar("--accent")
-                : VIZ_COLORS.up;
-        const tickers = s.top_tickers.length ? s.top_tickers.join(", ") : "—";
-        const ratio = s.bull_bear_ratio == null ? "—" : `${s.bull_bear_ratio.toFixed(1)}:1`;
-        return (
-          `<span class="sector-wrap">` +
-          `<button class="sector-chip" data-sector="${escapeHtml(s.sector)}" style="font-size:${em}em;--sector-color:${color}" ` +
-          `title="${escapeHtml(s.sector)} · ${s.event_count} events · avg ${score >= 0 ? "+" : ""}${score} · bull:bear ${ratio}\nTop: ${escapeHtml(tickers)}">` +
-          `<span class="sector-name">${escapeHtml(s.sector)}</span>` +
-          `<span class="sector-n">${s.event_count}</span>` +
-          `<span class="sector-score" style="color:${color}">${score >= 0 ? "+" : ""}${score}</span>` +
-          `</button>` +
-          `<button class="follow" data-kind="sector" data-value="${escapeHtml(s.sector)}" ` +
-          `aria-label="follow ${escapeHtml(s.sector)} on My Desk" title="follow ${escapeHtml(s.sector)} on My Desk">+</button>` +
-          `</span>`
-        );
-      })
-      .join("");
+    const row = (s: Sector): string => {
+      const score = s.avg_score;
+      const name = s.sector.replace(/_/g, " ");
+      const tickers = s.top_tickers.length ? s.top_tickers.join(", ") : "—";
+      const ratio = s.bull_bear_ratio == null ? "—" : `${s.bull_bear_ratio.toFixed(1)}:1`;
+      return (
+        `<div class="sector-wrap">` +
+        `<button class="sector-chip" data-sector="${escapeHtml(s.sector)}" ` +
+        `title="Show ${escapeHtml(name)} stories\nbull:bear ${ratio}\nTop tickers: ${escapeHtml(tickers)}">` +
+        `<span class="sector-row"><span class="sector-name">${escapeHtml(name)}</span>` +
+        `<span class="sector-track"><i style="width:${((s.event_count / maxCount) * 100).toFixed(1)}%"></i></span>` +
+        `<span class="sector-n">${s.event_count.toLocaleString("en-US")}</span>` +
+        `<span class="sector-score" style="color:${signColor(score)}">${score > 0 ? "+" : ""}${score}</span></span>` +
+        `</button>` +
+        `<button class="follow" data-kind="sector" data-value="${escapeHtml(s.sector)}" ` +
+        `aria-label="follow ${escapeHtml(name)} on My Desk" title="follow ${escapeHtml(name)} on My Desk">+</button>` +
+        `</div>`
+      );
+    };
+    // The model invents a long tail of one-story sectors; the main ones come first.
+    const [main, tail] = [sectors.slice(0, 12), sectors.slice(12)];
+    wrap.innerHTML =
+      `<p class="muted note">Stories per sector, and their average score from -5 to +5. Pick one to filter the feed.</p>` +
+      `<div class="sector-list">${main.map(row).join("")}</div>` +
+      (tail.length
+        ? `<details class="sector-more"><summary>${tail.length} smaller sectors</summary>` +
+          `<div class="sector-list">${tail.map(row).join("")}</div></details>`
+        : "");
     wrap.addEventListener("click", (e) => {
       const target = e.target as HTMLElement;
       const sector = target.closest<HTMLElement>(".sector-chip")?.dataset.sector;
@@ -135,25 +156,13 @@ export class SectorPanel extends Panel {
           chip.disabled = false;
         });
     });
-    const chart = document.createElement("div");
-    chart.innerHTML = barChart(
-      sectors.slice(0, 8).map((s) => ({
-        label: s.sector,
-        value: s.event_count,
-        color: signColor(s.avg_score),
-        note: `${s.event_count} · ${s.avg_score >= 0 ? "+" : ""}${s.avg_score}`,
-      })),
-      "events per sector",
-    );
-    const box = document.createElement("div");
-    box.append(wrap, chart);
-    this.setContent(box);
+    this.setContent(wrap);
   }
 }
 
 export class StatsPanel extends Panel {
   constructor() {
-    super({ id: "stats", title: "Calls by verdict", w: 4, h: 4 });
+    super({ id: "stats", title: "Calls by verdict", w: 4 });
   }
   update(stats: DashboardStats): void {
     const verdicts = Object.entries(stats.by_verdict);
@@ -162,15 +171,15 @@ export class StatsPanel extends Panel {
       .map(([verdict, n]) => {
         const color = verdictColor(verdict);
         return (
-          `<div class="stat-row"><span class="stat-label">${escapeHtml(verdict)}</span>` +
+          `<div class="stat-row"><span class="stat-label">${escapeHtml(verdictLabel(verdict))}</span>` +
           `<span class="stat-bar"><i style="width:${Math.round((n / max) * 100)}%;background:${color}"></i></span>` +
-          `<span class="stat-n">${n}</span></div>`
+          `<span class="stat-n">${n.toLocaleString("en-US")}</span></div>`
         );
       })
       .join("");
     const updated = stats.last_update ? new Date(stats.last_update).toLocaleTimeString() : "—";
     this.setContent(
-      `<div class="stat-total">${stats.total_events}<span class="muted"> events · updated ${escapeHtml(updated)}</span></div>` +
+      `<div class="stat-total">${stats.total_events.toLocaleString("en-US")}<span class="muted"> stories · updated ${escapeHtml(updated)}</span></div>` +
         (bars || '<p class="empty">No verdicts yet.</p>'),
     );
   }
@@ -178,7 +187,7 @@ export class StatsPanel extends Panel {
 
 export class SuggestionsPanel extends Panel {
   constructor() {
-    super({ id: "suggestions", title: "Tickers in the news", w: 4, h: 8 });
+    super({ id: "suggestions", title: "Tickers in the news", w: 4 });
     this.el.addEventListener("click", (e) => {
       const sym = (e.target as HTMLElement).closest<HTMLElement>(".sug-click")?.dataset.sym;
       if (sym) window.dispatchEvent(new CustomEvent("worldfin:select-symbol", { detail: sym }));
@@ -193,19 +202,18 @@ export class SuggestionsPanel extends Panel {
   }
   private render(sugs: Suggestion[]): void {
     if (!sugs.length)
-      return this.setContent('<p class="empty">No tickers yet — ingest more events.</p>');
+      return this.setContent('<p class="empty">No ticker has been named in the last few days.</p>');
     const rows = sugs
       .map((s) => {
         const color = s.latest_verdict ? verdictColor(s.latest_verdict) : VIZ_COLORS.muted;
         const surge = (s.momentum ?? 1) >= 1.5 ? ` · ${Number(s.momentum).toFixed(1)}× surge` : "";
         return (
           `<button class="sug-row sug-click" data-sym="${escapeHtml(s.ticker)}" title="chart ${escapeHtml(s.ticker)} and its calls">` +
-          `<span class="sug-dot" style="background:${color}"></span>` +
-          `<b>${escapeHtml(s.ticker)}</b>` +
+          `<b style="color:${color}">${escapeHtml(s.ticker)}</b>` +
           `<span class="muted">${s.mentions} events · avg ${s.avg_score >= 0 ? "+" : ""}${s.avg_score}` +
           ` · ${escapeHtml(s.sector ?? "—")} · trust ${Math.round(s.trust * 100)}%${surge}</span>` +
           (s.latest_subject
-            ? `<span class="muted sug-sub">${escapeHtml(s.latest_verdict ?? "")} · ${escapeHtml(s.latest_subject.slice(0, 90))}</span>`
+            ? `<span class="muted sug-sub">${escapeHtml(verdictLabel(s.latest_verdict ?? ""))} · ${escapeHtml(s.latest_subject.slice(0, 90))}</span>`
             : "") +
           `</button>`
         );
@@ -234,7 +242,7 @@ export class CandlesPanel extends Panel {
     private readonly events: () => EventOut[] = () => [],
     private readonly onSelect: (e: EventOut) => void = () => {},
   ) {
-    super({ id: "candles", title: "Chart", w: 8, h: 8 });
+    super({ id: "candles", title: "Chart", w: 8 });
     // any panel can point the chart at a symbol
     window.addEventListener("worldfin:select-symbol", (e) => {
       const sym = (e as CustomEvent<string>).detail?.toUpperCase();
@@ -289,7 +297,7 @@ export class CandlesPanel extends Panel {
   private async refresh(): Promise<void> {
     const body = this.shell?.querySelector<HTMLElement>(".candles-body");
     const title = this.el.querySelector<HTMLElement>(".panel-head");
-    if (title) title.textContent = `Chart — ${this.symbol} (${this.period})`;
+    if (title) title.textContent = `${this.symbol}, ${this.period}`;
     if (!body) return;
     this.renderCalls();
     body.innerHTML = '<p class="muted">Loading…</p>';
@@ -314,7 +322,7 @@ export class CandlesPanel extends Panel {
             .map(
               (e) =>
                 `<li data-event-id="${e.id}"><span class="dot" style="background:${verdictColor(e.verdict)}"></span>` +
-                `<b>${escapeHtml(e.verdict)} ${e.signal_score >= 0 ? "+" : ""}${e.signal_score}</b> ` +
+                `<b>${escapeHtml(verdictLabel(e.verdict))} ${e.signal_score >= 0 ? "+" : ""}${e.signal_score}</b> ` +
                 `<span>${escapeHtml(e.subject)}</span> <span class="muted">${timeAgo(e.timestamp)}</span></li>`,
             )
             .join("")}</ul>`
@@ -406,9 +414,8 @@ export class PredictionPanel extends Panel {
   constructor() {
     super({
       id: "prediction",
-      title: "Calibration — is the stated confidence honest?",
+      title: "Is the stated confidence honest?",
       w: 6,
-      h: 7,
     });
   }
   async load(): Promise<void> {
@@ -439,7 +446,7 @@ export class PredictionPanel extends Panel {
           .filter(([, s]) => s.hit_rate != null)
           .sort((a, b) => (b[1].hit_rate ?? 0) - (a[1].hit_rate ?? 0))
           .map(([v, s]) => ({
-            label: v,
+            label: verdictLabel(v),
             value: hasSample(s.weight) ? Math.round((s.hit_rate ?? 0) * 100) : 0,
             color: verdictColor(v),
             note: `${rateText(s.weight, s.hit_rate)} · n ${s.weight}`,
@@ -466,12 +473,10 @@ export class PredictionPanel extends Panel {
           const pct = Math.round(pr.p_verdict_correct * 100);
           return (
             `<div class="pred-card">` +
-            `<div class="pred-top"><b>${escapeHtml(pr.event.verdict)}${pr.event.ticker ? ` · ${escapeHtml(pr.event.ticker)}` : ""}</b>` +
-            `<span class="pred-p">${pct}%</span></div>` +
-            `<div class="pred-subj">${escapeHtml(pr.event.subject)}</div>` +
-            `<div class="pred-bar"><i style="width:${pct}%;background:${pct >= 55 ? VIZ_COLORS.up : pct <= 45 ? VIZ_COLORS.down : cssVar("--warn")}"></i></div>` +
-            `<div class="muted pred-note">${pct}% is how often this verdict's past calls came right, not a forecast of this one · ${TIER_NOTE[pr.data_tier] ?? pr.data_tier}</div>` +
-            `</div>`
+            `<b>${escapeHtml(verdictLabel(pr.event.verdict))}${pr.event.ticker ? ` · ${escapeHtml(pr.event.ticker)}` : ""}</b>` +
+            `<span class="pred-subj">${escapeHtml(pr.event.subject)} ` +
+            `<span class="muted">(${escapeHtml(TIER_NOTE[pr.data_tier] ?? pr.data_tier)})</span></span>` +
+            `<span class="pred-p">${pct}%</span></div>`
           );
         })
         .join("");
@@ -480,7 +485,9 @@ export class PredictionPanel extends Panel {
         `<div class="pred-summary">` +
           `<span>Global base rate: <b>${relTable.global_hit_rate == null ? "—" : rateText(n, relTable.global_hit_rate)}</b></span>` +
           `<span class="muted"> · ${n} outcomes · Brier ${brier}${decomposition} · recency-decayed</span></div>` +
-          `<div class="pred-grid">${cards || '<p class="empty">No directional signals yet.</p>'}</div>` +
+          (cards
+            ? `<p class="muted pred-note">Latest calls, with how often the same verdict came right before. A past record, not a forecast of this one.</p>${cards}`
+            : '<p class="empty">No directional calls yet.</p>') +
           `<div class="pred-charts">` +
           `<div class="pred-table">${verds || '<p class="empty">No scored verdicts yet.</p>'}</div>` +
           (curve
@@ -491,41 +498,78 @@ export class PredictionPanel extends Panel {
           `</div>`,
       );
     } catch {
-      this.setContent('<p class="empty">Prediction engine unavailable.</p>');
+      this.setContent('<p class="empty">Past hit rates are unavailable.</p>');
     }
   }
 }
 
+/** Oldest first with the empty days put back, so an outage shows as the gap it was. */
+export function everyDay(dates: DateCount[]): DateCount[] {
+  const counts = new Map(dates.map((d) => [d.day, d.count]));
+  const days = [...counts.keys()].sort((a, b) => a.localeCompare(b));
+  const out: DateCount[] = [];
+  const end = Date.parse(`${days[days.length - 1]}T00:00:00Z`);
+  for (let t = Date.parse(`${days[0]}T00:00:00Z`); t <= end; t += 86_400_000) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    out.push({ day, count: counts.get(day) ?? 0 });
+  }
+  return out;
+}
+
 export class CalendarPanel extends Panel {
   constructor(private readonly onPick: (day: string) => void) {
-    super({ id: "calendar", title: "Events per day — pick a day to load it", w: 8, h: 4 });
+    super({ id: "calendar", title: "Stories per day", w: 12 });
   }
+  private dates: DateCount[] = [];
+  private picked = "";
+
+  /** A fresh load means the latest feed, so no day is picked. */
   update(dates: DateCount[]): void {
-    if (!dates.length) return this.setContent('<p class="empty">No dates.</p>');
-    // Oldest-first so the volume histogram reads left to right like every other chart.
-    const series = [...dates].reverse();
-    const items = dates
-      .map(
-        (d) =>
-          `<button class="day" data-day="${d.day}">${d.day} <span class="muted">(${d.count})</span></button>`,
-      )
-      .join("");
+    this.dates = dates;
+    this.picked = "";
+    this.render();
+  }
+
+  private pick(day: string): void {
+    this.picked = day;
+    this.render();
+    this.onPick(day);
+  }
+
+  private render(): void {
+    if (!this.dates.length) return this.setContent('<p class="empty">No dates.</p>');
+    const series = everyDay(this.dates);
     const total = series.reduce((a, d) => a + d.count, 0);
     const peak = series.reduce((a, d) => (d.count > a.count ? d : a), series[0]);
+    const shown = series.find((d) => d.day === this.picked);
     const wrap = document.createElement("div");
     wrap.className = "cal";
+    // The columns are a pointer shortcut; the date field is the keyboard's way in.
     wrap.innerHTML =
-      columns(
-        series.map((d) => d.count),
-        "events per day",
-      ) +
-      `<div class="muted cal-meta">${total} events over ${series.length} days · ` +
-      `peak ${peak.count} on ${escapeHtml(peak.day)}</div>` +
-      items;
+      `<div class="cal-cols" role="group" aria-label="stories per day, peak ${peak.count}">${series
+        .map(
+          (d) =>
+            `<button class="day${d.day === this.picked ? " picked" : ""}" tabindex="-1" data-day="${escapeHtml(d.day)}" ` +
+            `aria-label="${escapeHtml(d.day)}, ${d.count} stories" title="${escapeHtml(d.day)}: ${d.count} stories">` +
+            `<i style="height:${d.count ? Math.max(3, Math.round((d.count / peak.count) * 100)) : 0}%"></i></button>`,
+        )
+        .join("")}</div>` +
+      `<div class="cal-tools"><span class="muted cal-meta">${
+        shown
+          ? `Showing ${escapeHtml(shown.day)}, ${shown.count} stories`
+          : `${total.toLocaleString("en-US")} stories from ${escapeHtml(series[0].day)} to ${escapeHtml(series[series.length - 1].day)}, most on ${escapeHtml(peak.day)} (${peak.count})`
+      }</span>` +
+      `<label>Go to day <input type="date" min="${series[0].day}" max="${series[series.length - 1].day}" value="${this.picked}"></label>` +
+      (this.picked ? `<button type="button" class="cal-latest">Back to latest</button>` : "") +
+      `</div>`;
     wrap.addEventListener("click", (e) => {
       const t = e.target as HTMLElement;
       const day = t.closest<HTMLElement>(".day")?.dataset.day;
-      if (day) this.onPick(day);
+      if (day) this.pick(day);
+      else if (t.closest(".cal-latest")) this.pick("");
+    });
+    wrap.querySelector("input")?.addEventListener("change", (e) => {
+      this.pick((e.target as HTMLInputElement).value);
     });
     this.setContent(wrap);
   }
@@ -533,7 +577,7 @@ export class CalendarPanel extends Panel {
 
 export class AccuracyPanel extends Panel {
   constructor() {
-    super({ id: "accuracy", title: "Track record", w: 6, h: 7 });
+    super({ id: "accuracy", title: "Track record", w: 6 });
   }
   async load(): Promise<void> {
     try {
@@ -608,7 +652,7 @@ export class AccuracyPanel extends Panel {
 
 export class OutcomesPanel extends Panel {
   constructor() {
-    super({ id: "outcomes", title: "Scored calls", w: 12, h: 8 });
+    super({ id: "outcomes", title: "Scored calls", w: 12 });
   }
   async load(): Promise<void> {
     try {
@@ -673,7 +717,7 @@ const SOURCE_STATE: Record<string, { dot: string; label: string }> = {
 
 export class SourceHealthPanel extends Panel {
   constructor() {
-    super({ id: "sources", title: "Source health", w: 6, h: 8 });
+    super({ id: "sources", title: "Source health", w: 6 });
   }
 
   private last: HealthResponse | null = null;
@@ -782,7 +826,7 @@ function legBars(legs: ScenarioLeg[], label: string): string {
 
 export class ScenarioPanel extends Panel {
   constructor() {
-    super({ id: "scenarios", title: "Scenarios — what to do about it", w: 12, h: 6 });
+    super({ id: "scenarios", title: "Scenarios", w: 12 });
     this.el.addEventListener("click", (e) => {
       const sym = (e.target as HTMLElement).closest<HTMLElement>(".sc-tk")?.dataset.sym;
       if (sym) window.dispatchEvent(new CustomEvent("worldfin:select-symbol", { detail: sym }));
@@ -793,15 +837,15 @@ export class ScenarioPanel extends Panel {
     try {
       this.render(await api.scenarios());
     } catch {
-      this.setContent('<p class="empty">Scenario engine unavailable.</p>');
+      this.setContent('<p class="empty">Scenarios are unavailable.</p>');
     }
   }
 
   private render(scenarios: Scenario[]): void {
     if (!scenarios.length) {
       this.setContent(
-        '<p class="empty">No scenario has formed yet — events cluster into one once ' +
-          "two or more corroborate.</p>",
+        '<p class="empty">No scenario right now. One forms when two or more ' +
+          "recent stories point the same way.</p>",
       );
       return;
     }
@@ -828,7 +872,7 @@ export class ScenarioPanel extends Panel {
     return (
       `<article class="sc-card" data-id="${escapeHtml(scenario.id)}">` +
       `<header class="sc-head">` +
-      `<span class="sc-stance" style="background:${color}">${escapeHtml(scenario.stance)}</span>` +
+      `<span class="sc-stance" style="color:${color}">${escapeHtml(scenario.stance)}</span>` +
       `<h4 class="sc-title">${escapeHtml(scenario.title)}</h4>` +
       `<span class="sc-prob" style="color:${color}" title="how often this scenario's past calls landed (its record, not a forecast) · ${escapeHtml(scenario.data_tier)}">${pct}%</span></header>` +
       `<div class="sc-bar"><i style="width:${pct}%;background:${color}"></i></div>` +

@@ -10,7 +10,7 @@ const GLOBE_BUDGET_KB = 800;
 const assets = "dist/assets";
 const files = readdirSync(assets).filter((f) => f.endsWith(".js"));
 const gz = (f) => gzipSync(readFileSync(`${assets}/${f}`)).length / 1024;
-const isGlobe = (f) => /globe\.gl|three/i.test(f);
+const isGlobe = (f) => /^globe[-.]/.test(f);
 
 // Every JS chunk that is not the globe. Vite already tree-shakes; this asserts that
 // the shell (entry + shared + panels) stays small enough for a mid-range phone.

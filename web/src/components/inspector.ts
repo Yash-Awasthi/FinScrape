@@ -5,6 +5,7 @@
 
 import {
   type AIAnalysis,
+  API_BASE,
   api,
   type Council,
   type EventOut,
@@ -12,7 +13,7 @@ import {
   verdictColor,
 } from "../api";
 import { escapeHtml, fmtPct, sourceLabel, timeAgo } from "../util";
-import { verdictTitle } from "../verdict-chip";
+import { verdictLabel, verdictTitle } from "../verdict-chip";
 import { citeLink } from "./citation";
 
 // A backup analysis job takes 1-2 minutes; stop asking after 4.
@@ -20,7 +21,7 @@ const PENDING_POLL_MS = 15_000;
 const PENDING_POLLS = 16;
 
 const PLACEHOLDER =
-  '<p class="empty">Select a signal — click a row, or press j / k to walk the feed.</p>';
+  '<p class="empty">Select a story to see why it was scored. Press j and k to move through the feed.</p>';
 
 export class Inspector {
   readonly el: HTMLElement;
@@ -34,7 +35,7 @@ export class Inspector {
     const head = document.createElement("header");
     head.className = "inspector-head";
     const title = document.createElement("span");
-    title.textContent = "Inspector";
+    title.textContent = "Story";
     const close = document.createElement("button");
     close.className = "inspector-close";
     close.textContent = "✕";
@@ -83,8 +84,8 @@ export class Inspector {
     const wrap = document.createElement("div");
     const badge = document.createElement("span");
     badge.className = "verdict-badge";
-    badge.style.background = verdictColor(ev.verdict);
-    badge.textContent = `${ev.verdict} ${ev.signal_score >= 0 ? "+" : ""}${ev.signal_score}`;
+    badge.style.color = verdictColor(ev.verdict);
+    badge.textContent = `${verdictLabel(ev.verdict)} ${ev.signal_score >= 0 ? "+" : ""}${ev.signal_score}`;
     badge.title = verdictTitle(ev.verdict);
 
     const h = document.createElement("h2");
@@ -96,7 +97,7 @@ export class Inspector {
     const meta = document.createElement("div");
     meta.className = "insp-meta";
     meta.textContent =
-      `${ev.event_type} · ${ev.sector_impact || "no sector"} · confidence ${Math.round(ev.confidence * 100)}% · ` +
+      `${ev.event_type.replace(/_/g, " ")} · ${ev.sector_impact || "no sector"} · confidence ${Math.round(ev.confidence * 100)}% · ` +
       `${ev.magnitude} magnitude · ${timeAgo(ev.timestamp)} ago · ${ev.tickers.join(", ") || "no tickers"}`;
 
     wrap.append(badge, h, meta);
@@ -131,12 +132,12 @@ export class Inspector {
     if (!effects.length) return [];
     const head = document.createElement("h3");
     head.className = "insp-section";
-    head.textContent = `Second-order chain (${effects.length})`;
+    head.textContent = `Knock-on effects (${effects.length})`;
     const ul = document.createElement("ul");
     ul.className = "insp-chain";
     for (const fx of effects) {
       const li = document.createElement("li");
-      li.textContent = `⚡ ${fx}`;
+      li.textContent = fx;
       ul.append(li);
     }
     return [head, ul];
@@ -171,7 +172,7 @@ export class Inspector {
     const box = document.createElement("div");
     box.className = "insp-outcome";
     if (ev.verdict !== "INVEST" && ev.verdict !== "PULL_OUT") {
-      box.textContent = `${ev.verdict} is not a directional call, so it is not scored.`;
+      box.textContent = `${verdictLabel(ev.verdict)} is not a directional call, so it is not scored.`;
       return [head, box];
     }
     box.textContent = "…";
@@ -200,20 +201,22 @@ export class Inspector {
 
   /** Analyst personas debate the event; a judge reads the transcript. Opt-in server-side. */
   private council(ev: EventOut): HTMLElement[] {
+    // A split deployment is the hosted one, where the server always refuses this route.
+    if (API_BASE) return [];
     const btn = document.createElement("button");
     btn.className = "ai-btn secondary";
-    btn.textContent = "Ask the analyst council";
+    btn.textContent = "Get a second opinion";
     const out = document.createElement("div");
     out.className = "ai-out";
     btn.addEventListener("click", () => {
       btn.disabled = true;
-      out.textContent = "The council is debating (up to a minute)…";
+      out.textContent = "Several analyst roles are arguing it out. This takes up to a minute…";
       api
         .council(ev.id)
         .then((c: Council) => {
           if (this.current !== ev.id) return;
           out.innerHTML =
-            `<b>${escapeHtml(c.consensus_verdict)}</b> · score ${c.consensus_score >= 0 ? "+" : ""}${c.consensus_score} · ` +
+            `<b>${escapeHtml(verdictLabel(c.consensus_verdict))}</b> · score ${c.consensus_score >= 0 ? "+" : ""}${c.consensus_score} · ` +
             `${Math.round(c.agreement_level * 100)}% agreement` +
             (c.dissenting_agents.length
               ? ` · dissent: ${escapeHtml(c.dissenting_agents.join(", "))}`
@@ -224,8 +227,8 @@ export class Inspector {
         .catch((err: Error) => {
           if (this.current !== ev.id) return;
           out.textContent = err.message.includes("404")
-            ? "The council is switched off on this server (WORLDFIN_ENABLE_COUNCIL)."
-            : "Council unavailable.";
+            ? "Second opinions are switched off on this server (WORLDFIN_ENABLE_COUNCIL)."
+            : "No second opinion right now. Try again in a minute.";
         })
         .finally(() => {
           btn.disabled = false;
@@ -267,8 +270,8 @@ export class Inspector {
     out.className = "ai-out";
     const btn = document.createElement("button");
     btn.className = "ai-btn";
-    btn.textContent = "Run AI analysis";
-    out.textContent = "AI analysis runs only when asked; free models have daily limits.";
+    btn.textContent = "Explain this call";
+    out.textContent = "A language model writes this when you ask. Free models have daily limits.";
 
     const show = (a: AIAnalysis): void => {
       const impacts = a.ticker_impacts
@@ -281,7 +284,7 @@ export class Inspector {
 
     const run = async (): Promise<void> => {
       btn.disabled = true;
-      out.textContent = "AI is analyzing…";
+      out.textContent = "Writing the explanation…";
       try {
         let a = await api.analyze(ev.id);
         // Free models busy: a backup job is analysing on another host, so poll the cache.
@@ -293,13 +296,13 @@ export class Inspector {
         }
         if (this.current !== ev.id) return;
         if (a.heuristic) {
-          out.textContent = "AI models are unavailable right now. Try again in a few minutes.";
+          out.textContent = "No model is available right now. Try again in a few minutes.";
           return;
         }
         show(a);
       } catch {
         if (this.current !== ev.id) return;
-        out.textContent = "AI analysis unavailable.";
+        out.textContent = "The explanation could not be written. Try again.";
       } finally {
         btn.disabled = false;
       }

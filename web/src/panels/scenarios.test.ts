@@ -96,7 +96,7 @@ describe("ScenarioPanel", () => {
 
   it("explains an empty board rather than rendering a blank panel", async () => {
     const panel = await mount([]);
-    expect(panel.el.querySelector(".empty")!.textContent).toContain("No scenario has formed");
+    expect(panel.el.querySelector(".empty")!.textContent).toContain("No scenario right now");
   });
 
   it("escapes a hostile title instead of executing it", async () => {

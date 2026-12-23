@@ -1,12 +1,12 @@
 {
-  "name": "FinScrape - Global Market Intelligence",
+  "name": "FinScrape",
   "short_name": "FinScrape",
-  "description": "Geopolitical market signals: verdicts, tickers and scenario exposure.",
+  "description": "World news, scored for the stocks it moves.",
   "start_url": "/app/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#0b0e14",
-  "background_color": "#0b0e14",
+  "theme_color": "#f5f6f3",
+  "background_color": "#f5f6f3",
   "icons": [
     {
       "src": "/icon-192.png",

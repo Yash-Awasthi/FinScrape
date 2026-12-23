@@ -19,7 +19,7 @@ export class BreakingNewsBanner {
     }
     const top = hits[0];
     const subject = escapeHtml(String(top.payload?.id ?? "developing story"));
-    this.el.innerHTML = `<span class="breaking-tag">BREAKING</span> corroborated across sources — ${subject}`;
+    this.el.innerHTML = `<span class="breaking-tag">Several sources</span> are carrying the same story — ${subject}`;
     this.el.classList.remove("hidden");
   }
 }

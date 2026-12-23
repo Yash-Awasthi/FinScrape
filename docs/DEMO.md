@@ -14,7 +14,7 @@ the README quickstart).
 - Say what the hit rate counts: INVEST and PULL_OUT calls that saw a move of 1% or
   more their way by the next close. OBSERVE and CAUTIOUS make no directional call
   and are not scored.
-- The embedded dashboard below is the real one, not a mock-up.
+- The latest scored calls are live, misses included; the dashboard picture is a real capture.
 
 ## 2. Scenarios, "what to do about it" (2 min)
 
@@ -25,7 +25,7 @@ the README quickstart).
 - The footer names the sources and says when a call has no scored record yet.
 - Click a ticker chip: the chart re-aims to that symbol.
 
-## 3. Signal Feed, Globe and Inspector (2 min)
+## 3. News feed, globe and story detail (2 min)
 
 - The feed is every analysed event, newest first; filter by verdict.
 - Press `j` / `k` to walk it. The Inspector on the right shows the reasoning, the

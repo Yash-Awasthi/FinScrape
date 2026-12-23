@@ -54,7 +54,7 @@ it("renders one row per alert with the event link, verdict and read toggle", () 
   const link = rows[0].querySelector("a.ev-link") as HTMLAnchorElement;
   expect(link.getAttribute("href")).toBe("/app/event/102");
   expect(link.textContent).toBe("Story 2");
-  expect(rows[0].querySelector(".verdict-badge")?.textContent).toBe("INVEST");
+  expect(rows[0].querySelector(".verdict-badge")?.textContent).toBe("Invest");
   // Unread row offers "mark as read"; the read row offers the reverse.
   expect(rows[0].querySelector("[data-action='toggle-read']")?.getAttribute("aria-label")).toBe(
     "Mark alert as read",

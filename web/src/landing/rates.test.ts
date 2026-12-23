@@ -1,47 +1,32 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { hitLabel, hitValue, sampleLabel, spyLabel, windowLabel } from "./rates";
+import { plotRows, windowLabel } from "./rates";
+import { SNAPSHOT_ACCURACY, SNAPSHOT_CALLS } from "./snapshot";
 
 // plan m1.4.3: no rate on the landing page without n, the window it covers and an
-// interval. These labels are the whole surface for that rule, so they are tested
-// as text rather than through the DOM.
+// interval. plotRows is the whole surface for that rule.
 
-describe("landing rate labels", () => {
-  const wide = {
-    scored: 3,
-    hit_rate: 0.667,
-    sample: "n=3, 21–94% · wide interval",
-    window: { from: "2026-11-01T00:00:00+00:00", to: "2026-11-20T00:00:00+00:00" },
-  };
+const rate = (scored: number, ci95: [number, number] | null = [0.45, 0.73]) => ({
+  scored,
+  hit_rate: 0.6,
+  ci95,
+});
 
-  it("quotes the sample size, the interval and the window for a real rate", () => {
-    const acc = {
-      ...wide,
-      scored: 42,
-      hit_rate: 0.595,
-      sample: "n=42, 45–73% · ±14 pts",
-      vs_spy: { d4: { scored: 40, hit_rate: 0.55, sample: "n=40, 40–69%" } },
-    };
-    expect(hitValue(acc)).toBe("60%");
-    const label = hitLabel(acc);
-    expect(label).toContain("n=42, 45–73% · ±14 pts");
-    expect(label).toContain("2026-11-01 to 2026-11-20");
-    expect(label).toContain("moved the way called");
+describe("landing rates", () => {
+  it("draws a horizon with its sample size and interval", () => {
+    const rows = plotRows({ ...rate(42), vs_spy: { d4: rate(40) } });
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toEqual({ label: "Next day", rate: 0.6, n: 42, ci95: [0.45, 0.73] });
+    expect(rows[1].label).toContain("After 4 days");
   });
 
-  it("shows a count and no rate below the minimum sample", () => {
-    expect(hitValue(wide)).toBe("3");
-    const label = hitLabel(wide);
-    expect(label).toContain("no rate until 30");
-    expect(label).toContain("2026-11-01 to 2026-11-20");
-    expect(label).not.toContain("%");
+  it("draws nothing below the minimum sample", () => {
+    expect(plotRows(rate(29))).toEqual([]);
+    expect(plotRows(rate(30))).toHaveLength(1);
   });
 
-  it("falls back to n= when the API sent no sample string", () => {
-    expect(sampleLabel({ scored: 7, hit_rate: 0.5 })).toBe("n=7");
-    const label = hitLabel({ scored: 40, hit_rate: 0.5 });
-    expect(label).toContain("n=40");
-    expect(label).toContain("no scored calls yet");
+  it("draws nothing without an interval", () => {
+    expect(plotRows(rate(400, null))).toEqual([]);
   });
 
   it("names a missing window rather than inventing one", () => {
@@ -49,12 +34,15 @@ describe("landing rate labels", () => {
     expect(windowLabel({ from: null, to: null })).toBe("no scored calls yet");
     expect(windowLabel({ from: "2026-11-01T00:00:00", to: null })).toBe("2026-11-01 to now");
   });
+});
 
-  it("prints n and interval for both SPY horizons", () => {
-    const label = spyLabel({
-      d2: { scored: 30, hit_rate: 0.5, sample: "n=30, 33–67%" },
-      d4: { scored: 28, hit_rate: 0.54, sample: "n=28, 36–71%" },
-    });
-    expect(label).toBe("+4 days vs SPY: n=28, 36–71% (+2 days: n=30, 33–67%)");
+describe("the saved copy", () => {
+  it("holds the three horizons and a window", () => {
+    expect(plotRows(SNAPSHOT_ACCURACY)).toHaveLength(3);
+    expect(windowLabel(SNAPSHOT_ACCURACY.window)).toBe("2026-06-24 to 2026-11-01");
+  });
+
+  it("shows misses as well as hits", () => {
+    expect(new Set(SNAPSHOT_CALLS.map((c) => c.correct4))).toEqual(new Set([true, false]));
   });
 });

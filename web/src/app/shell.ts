@@ -2,6 +2,7 @@
 
 import "./mobile.css";
 import { animateViewChange } from "./motion";
+import { toggleTheme } from "../theme";
 import { escapeHtml } from "../util";
 import { offlineNotice } from "../components/view-state";
 import { actionBar } from "../components/actions";
@@ -32,8 +33,10 @@ export class Shell {
     const header = document.createElement("header");
     header.className = "app-head";
 
-    const brand = document.createElement("div");
+    const brand = document.createElement("a");
     brand.className = "brand";
+    brand.href = "/";
+    brand.title = "About FinScrape";
     brand.textContent = "FinScrape";
 
     this.clock = document.createElement("time");
@@ -63,6 +66,21 @@ export class Shell {
           label: "Copy view link",
           title: "Copy this view's address",
           run: () => void navigator.clipboard?.writeText(window.location.href),
+        },
+        {
+          label: "Light or dark",
+          title: "Switch between the light and dark theme",
+          run: () => void toggleTheme(),
+        },
+        {
+          label: "Alert rules",
+          title: "Get a Telegram message when a story matches",
+          run: () => window.location.assign("/app/alerts"),
+        },
+        {
+          label: "Notifications",
+          title: "Alerts that have fired",
+          run: () => window.location.assign("/app/notifications"),
         },
       ],
     });
@@ -145,6 +163,7 @@ export class Shell {
     const overlay = document.createElement("div");
     overlay.className = "palette hidden";
     const input = document.createElement("input");
+    input.setAttribute("aria-label", "Search stories or chart a symbol");
     input.placeholder = "chart XOM · or search events…";
     const results = document.createElement("div");
     results.className = "palette-results";
@@ -176,10 +195,14 @@ export class Shell {
       const hits = events
         .filter((e) => !q || e.subject.toLowerCase().includes(q))
         .slice(0, 6)
-        .map((e) => `<div class="palette-item">▸ ${escapeHtml(e.subject.slice(0, 70))}</div>`)
+        .map((e) => `<button type="button" class="palette-item">${escapeHtml(e.subject)}</button>`)
         .join("");
       results.innerHTML = hits;
     };
+    results.addEventListener("click", (e) => {
+      const item = (e.target as HTMLElement).closest<HTMLElement>(".palette-item");
+      if (item) run(item.textContent ?? "");
+    });
     input.addEventListener("input", suggest);
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") run(input.value);

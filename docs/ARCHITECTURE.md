@@ -295,16 +295,16 @@ implemented in `finscrape/analysis/nlp.py` despite earlier documentation claimin
 <!-- facts:start -->
 | Fact | Measured |
 |---|---|
-| Python files (tracked) | 341 |
+| Python files (tracked) | 344 |
 | Test functions (`def test_`) | 1178 |
 | pytest tests collected | 2140 |
-| Vitest tests | 240 |
-| Playwright tests | 15 |
-| Web source files | 86 |
+| Vitest tests | 250 |
+| Playwright tests | 17 |
+| Web source files | 90 |
 | World RSS feeds in the registry | 37 |
 | Tickers the entity index and topic keywords share | 25 |
 | Ruff errors / files with errors | 174 / 64 |
-| Ruff-clean tracked files | 277 of 341 |
+| Ruff-clean tracked files | 280 of 344 |
 | Configured models | deepseek-v4.1-flash:free, mimo-v2.6-flash:free |
 | `deepseek-v4.1-flash:free` | 77% valid JSON, 67.4% sector, 13 s (p90 32 s) p50 |
 | `mimo-v2.6-flash:free` | 96% valid JSON, 66.7% sector, 14 s (p90 21 s) p50 |

@@ -7,7 +7,7 @@ const SKIP_CLASS = "wf-skip";
 const SR_ONLY = "wf-sr-only";
 
 const CSS = `
-.${SKIP_CLASS}{position:absolute;left:-9999px;top:auto;width:auto;height:auto;overflow:hidden;padding:8px 12px;background:var(--panel,#121621);color:var(--text-strong,#f1f3f7);border:1px solid var(--accent,#4b8ef7);border-radius:6px;text-decoration:none;z-index:9999}
+.${SKIP_CLASS}{position:absolute;left:-9999px;top:auto;width:auto;height:auto;overflow:hidden;padding:8px 12px;background:var(--panel);color:var(--text-strong);border:1px solid var(--accent);border-radius:6px;text-decoration:none;z-index:9999}
 .${SKIP_CLASS}:focus{left:8px;top:8px;z-index:9999;width:auto;height:auto;overflow:visible}
 .${SR_ONLY}{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 `;
@@ -116,7 +116,7 @@ function installHeading(doc: Document, main: HTMLElement | null): void {
   if (injected) return;
   const heading = doc.createElement("h1");
   heading.className = SR_ONLY;
-  heading.textContent = "FinScrape market intelligence";
+  heading.textContent = "FinScrape dashboard";
   main.prepend(heading);
 }
 
@@ -129,7 +129,7 @@ function nameLandmarks(doc: Document): void {
 
   const main = mainLandmark(doc);
   if (main && !main.getAttribute("aria-label")) {
-    main.setAttribute("aria-label", "Market dashboard");
+    main.setAttribute("aria-label", "Dashboard");
   }
 
   const rail = doc.querySelector<HTMLElement>(".app-rail");
