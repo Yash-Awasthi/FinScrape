@@ -11,7 +11,8 @@ yashawasthi12032006 Cloudflare account; set `CLOUDFLARE_ACCOUNT_ID` if wrangler 
 A fresh clone starts with `make demo` (`docs/DEMO.md` is the walkthrough).
 
 - Production: SPA on Cloudflare Pages, API on Render, Postgres on Supabase. The Cloudflare
-  cron Worker `winfin-ingest-cron` is the only scheduler (GitHub turns off schedules in a
+  cron Worker `winfin-ingest-cron` is the primary scheduler, backed by the
+  `schedule-fallback` Action after the Worker went silent on 1 Nov (GitHub turns off schedules in a
   public repo after 60 days without commits): every `INGEST_EVERY_HOURS` hours it dispatches
   `ingest` (24 by default; switch to 1 a few hours before a demo, which also keeps the API warm), plus `telegram-summary` daily at 02:30 UTC,
   `backup` at 21:20 UTC (an encrypted dump kept 14 days) and `score-week` on Saturdays at

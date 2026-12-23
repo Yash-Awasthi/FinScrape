@@ -20,7 +20,7 @@ below is checked by CI, so a quarter cannot pass silently.
 ## Cadence
 
 First week of January, April, July and October. There is no repository schedule: GitHub
-disables them after 60 quiet days, so the Cloudflare cron Worker is the only scheduler in
+disables them after 60 quiet days, so the Cloudflare cron Worker is the primary scheduler in
 this project. The check rides on every CI run instead (`docs/REVIEW.md` block plus the
 review date): once 100 days pass without a review, every run fails until the block is
 regenerated and committed. The failure is the reminder.

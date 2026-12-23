@@ -139,8 +139,13 @@ python -m scripts.warm --base-url "$API_URL"     # the hosted cost, including th
 The hosted number exits non-zero once it is worse than the 50 s DEPLOY.md quotes, because a
 number that drifts is a number that stopped being true. `.github/workflows/warm.yml` is the
 keep-warm step: the cron Worker dispatches it just before the ingest cycle, which is already
-a scheduled wake-up. Set the `API_URL` repository variable for it; nothing in the repo
-carries a `schedule:` block, so the Worker stays the only scheduler.
+a scheduled wake-up. Set the `API_URL` repository variable for it; the Worker
+is the primary scheduler, and `schedule-fallback.yml` starts the timed workflows it misses.
+
+A red `schedule-fallback` run means the Worker stopped dispatching, usually because its
+`GH_TOKEN` expired (this stopped every timed job on 1 Nov 2026). Create a new fine-grained
+token (this repo, Actions read and write), then in `ops/ingest-cron` run
+`npx wrangler secret put GH_TOKEN`.
 
 Expected: `python -m scripts.warm --base-url "$API_URL"` prints
 `cold start: 34.2 s, within the 50 s quoted in docs/DEPLOY.md` and exits 0.

@@ -3,8 +3,8 @@ name: Model evaluation (live)
 # plan M2.1: the live run of the gold set against whatever model production is configured
 # with, so a model or prompt change is measured on more than a hunch.
 #
-# Manual by design — the repository's one scheduler is the Cloudflare cron Worker and no
-# workflow carries a `schedule:` block (plan invariant). Run it from the Actions tab, or
+# Manual by design — timed jobs belong to the Cloudflare cron Worker, and the only
+# `schedule:` block is its fallback (schedule-fallback.yml). Run it from the Actions tab, or
 # dispatch it by hand through the same Worker that starts ingest.
 #
 # It appends one row to docs/EVAL.md and gates the run against the stored baseline. A

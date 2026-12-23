@@ -3,7 +3,7 @@ name: warm
 # plan M2.5: keep the free-tier API from sleeping, and fail loudly when a cold start gets
 # worse than the 30-50 s docs/DEPLOY.md quotes. Dispatched by the cron Worker
 # `winfin-ingest-cron` just before the ingest cycle, which is already a scheduled wake-up —
-# no `schedule:` block here, so the Worker stays the only scheduler.
+# no `schedule:` block here, the one schedule is schedule-fallback.yml.
 
 on:
   workflow_dispatch:

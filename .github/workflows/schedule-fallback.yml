@@ -1,0 +1,28 @@
+name: schedule-fallback
+
+# Starts any timed workflow the cron Worker missed (scripts/schedule_fallback.py). The only
+# `schedule:` block in the repository: the Worker stays the primary clock, and this one does
+# nothing while the Worker is healthy. A red run means the Worker needs attention.
+on:
+  schedule:
+    - cron: "47 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: schedule-fallback
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start overdue workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/schedule_fallback.py

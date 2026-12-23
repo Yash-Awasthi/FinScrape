@@ -247,5 +247,5 @@ def test_the_keep_warm_workflow_has_no_schedule_of_its_own():
     text = (ROOT / ".github" / "workflows" / "warm.yml").read_text(encoding="utf-8")
     assert "scripts.warm" in text
     # A comment may mention it; a top-level trigger key must not exist.
-    assert "\n  schedule:" not in text, "the cron Worker must stay the only scheduler"
+    assert "\n  schedule:" not in text, "the cron Worker dispatches it"
     assert "workflow_dispatch" in text

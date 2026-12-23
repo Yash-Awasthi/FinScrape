@@ -1,4 +1,4 @@
-// The only scheduler: GitHub turns off schedules in a public repo after 60 days without
+// The primary scheduler (schedule-fallback.yml starts what it misses): GitHub turns off schedules in a public repo after 60 days without
 // commits, so this Worker dispatches every timed workflow from one 10-minute cron.
 // GH_TOKEN: fine-grained PAT for Yash-Awasthi/FinScrape with Actions read and write.
 // INGEST_EVERY_HOURS (wrangler.jsonc vars): 24 = daily at 00:10 UTC, 1 = hourly for demos.

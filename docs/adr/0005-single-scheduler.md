@@ -2,7 +2,11 @@
 
 ## Status
 
-Accepted, 2026-11-26.
+Accepted, 2026-11-26. Amended 2026-12-24: the Worker stopped dispatching on 1 Nov 2026 and
+nothing noticed, so `schedule-fallback.yml` now checks every three hours from a GitHub
+schedule and starts any timed workflow that is overdue. It acts only on overdue jobs, so the
+two clocks do not race. The Worker remains the primary scheduler; the text below records the
+original decision.
 
 ## Context
 

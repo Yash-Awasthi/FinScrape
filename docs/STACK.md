@@ -26,8 +26,8 @@ when a pin and this table disagree).
 - **No Redis in production.** One API replica; the rate limiter is in-process unless
   `WORLDFIN_REDIS_URL` is set. Scaling is a documented, gated step, not an accident
   (`docs/RUNBOOK.md`, plan M6.3).
-- **No queue.** Ingest is a GitHub Action dispatched by the Cloudflare cron Worker; there
-  is exactly one scheduler (`docs/DEPLOY.md`).
+- **No queue.** Ingest is a GitHub Action dispatched by the Cloudflare cron Worker; a
+  GitHub schedule only starts what the Worker missed (`docs/DEPLOY.md`).
 - **No frontend framework.** The SPA is plain TypeScript with a small store and panel
   layout; the only heavy runtime dependency is `globe.gl`, which is a lazy chunk.
 

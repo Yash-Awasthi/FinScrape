@@ -296,9 +296,9 @@ implemented in `finscrape/analysis/nlp.py` despite earlier documentation claimin
 | Fact | Measured |
 |---|---|
 | Python files (tracked) | 341 |
-| Test functions (`def test_`) | 1168 |
-| pytest tests collected | 2130 |
-| Vitest tests | 239 |
+| Test functions (`def test_`) | 1178 |
+| pytest tests collected | 2140 |
+| Vitest tests | 240 |
 | Playwright tests | 15 |
 | Web source files | 86 |
 | World RSS feeds in the registry | 37 |
