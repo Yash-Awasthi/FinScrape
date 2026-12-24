@@ -6,6 +6,8 @@ import pytest
 
 # Laya is an optional ~800MB model; tests must see the same chain CI does, without it.
 os.environ["FINSCRAPE_LAYA"] = "0"
+# AI is off by default; the suite tests the model paths against stubs.
+os.environ["FINSCRAPE_AI_ENABLED"] = "true"
 
 # A developer's .env must not decide what the tests see: finscrape.config calls
 # load_dotenv() on import and server.settings reads .env directly.

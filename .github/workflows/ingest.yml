@@ -25,6 +25,8 @@ jobs:
       WORLDFIN_DATABASE_URL: ${{ secrets.WORLDFIN_DATABASE_URL }}
       # Endpoint, model and key are set by `make llm` (scripts/llm.py); the heuristic
       # fallback below still covers any LLM outage so events always land.
+      # Off unless the variable is "true" (make llm AI=on).
+      FINSCRAPE_AI_ENABLED: ${{ vars.FINSCRAPE_AI_ENABLED }}
       OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENAI_API_KEYS: ${{ secrets.OPENAI_API_KEYS }}
@@ -35,7 +37,8 @@ jobs:
       FINSCRAPE_MODEL: ${{ vars.FINSCRAPE_MODEL }}
       FINSCRAPE_MODEL_FALLBACK: ${{ vars.FINSCRAPE_MODEL_FALLBACK }}
       FINSCRAPE_HEURISTIC_FALLBACK: "true"
-      WORLDFIN_WORKER_MAX_ARTICLES: "6"
+      # Keyword analysis is free; a paid model gets fewer articles.
+      WORLDFIN_WORKER_MAX_ARTICLES: ${{ vars.FINSCRAPE_AI_ENABLED == 'true' && '6' || '20' }}
       WORLDFIN_ENABLE_CORRELATION: "true"
       FINSCRAPE_MARKET_TTL: "900"
       RELIEFWEB_APPNAME: ${{ vars.RELIEFWEB_APPNAME }}

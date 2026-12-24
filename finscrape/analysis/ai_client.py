@@ -39,7 +39,7 @@ from finscrape.analysis.reply_schema import (
     repair_prompt,
     reply_errors,
 )
-from finscrape.settings import env, env_float, env_int
+from finscrape.settings import AI_OFF_MESSAGE, ai_enabled, env, env_float, env_int
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +168,11 @@ def call_ai(prompt: str, system_prompt: str, model: str | None = None) -> dict |
     Validates required fields in the response.
     Returns None on any failure (network, parsing, invalid response).
     Results are cached with TTL to reduce API costs.
+    Returns None without any request while FINSCRAPE_AI_ENABLED is off.
     """
+    if not ai_enabled():
+        logger.warning(AI_OFF_MESSAGE)
+        return None
     # Read env at call time, not import time — main.py --ollama sets
     # OPENAI_BASE_URL after this module is imported, so frozen constants
     # would never see it.

@@ -3,6 +3,8 @@
     python scripts/llm.py --model deepseek-v4.1-flash:free --url https://tokenharbor.ai/v1 \
         [--key sk-...] [--fallback mimo-v2.6-flash:free]
 
+    python scripts/llm.py --ai on     # or off: stops every model call
+
 Any flag left out keeps its current value. The key goes to the GitHub secret and to
 Render; the rest are GitHub variables. Render needs RENDER_API_KEY (env or .env).
 """
@@ -13,6 +15,7 @@ import argparse
 import json
 import os
 import subprocess
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -24,6 +27,7 @@ SERVICE = "winfin-api"
 def settings(args: argparse.Namespace) -> dict[str, str]:
     """Env name -> value for every flag given."""
     pairs = {
+        "FINSCRAPE_AI_ENABLED": {"on": "true", "off": "false"}.get(args.ai or ""),
         "FINSCRAPE_MODEL": args.model,
         "OPENAI_BASE_URL": args.url,
         "OPENAI_API_KEY": args.key,
@@ -77,20 +81,25 @@ def render_token() -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--ai", choices=("on", "off"))
     ap.add_argument("--model")
     ap.add_argument("--url")
     ap.add_argument("--key")
     ap.add_argument("--fallback")
     values = settings(ap.parse_args())
     if not values:
-        ap.error("give at least one of --model, --url, --key, --fallback")
+        ap.error("give at least one of --ai, --model, --url, --key, --fallback")
     github(values)
+    problem = "RENDER_API_KEY not set"
     if token := render_token():
-        render(values, token)
-    else:
-        print("RENDER_API_KEY not set: set these in the Render dashboard for winfin-api:")
-        for name, value in values.items():
-            print(f"  {name}={value}")
+        try:
+            render(values, token)
+            return
+        except urllib.error.HTTPError as exc:
+            problem = f"Render refused the request (HTTP {exc.code}); check RENDER_API_KEY"
+    print(f"{problem}: set these in the Render dashboard for winfin-api:")
+    for name, value in values.items():
+        print(f"  {name}={'(the key you passed)' if name == 'OPENAI_API_KEY' else value}")
 
 
 if __name__ == "__main__":

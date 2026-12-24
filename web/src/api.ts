@@ -220,6 +220,9 @@ export interface AIAnalysis {
   verdict_reason: string;
   /** No model answered; the text is the stored-signal summary. */
   heuristic?: boolean;
+  /** AI calls are switched off on the server; `message` says so. */
+  disabled?: boolean;
+  message?: string;
   /** A backup job is analysing on another host; ask again shortly. */
   pending?: boolean;
 }

@@ -13,6 +13,7 @@ from curl_cffi.requests.exceptions import RequestException
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 
+from finscrape.settings import AI_OFF_MESSAGE
 from server import db, queries
 from server.ai import analyze_event, heuristic_answer
 from server.settings import get_settings
@@ -76,6 +77,10 @@ async def analyze(id: int = Query(...)) -> dict:
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
+    # Checked after the cache: explanations already paid for stay readable.
+    if not get_settings().ai_enabled:
+        return {**heuristic_answer(event), "disabled": True, "message": AI_OFF_MESSAGE}
+
     waited = time.monotonic() - _dispatched.get(id, -_DISPATCH_WINDOW_S)
     if waited < _DISPATCH_WINDOW_S:
         return {**heuristic_answer(event), "pending": True}
@@ -106,6 +111,8 @@ async def council(id: int = Query(...)) -> dict:
     s = get_settings()
     if not s.enable_council or s.env.lower() == "production":
         raise HTTPException(status_code=404, detail="council disabled")
+    if not s.ai_enabled:
+        raise HTTPException(status_code=503, detail=AI_OFF_MESSAGE)
     event = await queries.get_event_by_id(db.pool(), id)
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")

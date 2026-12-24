@@ -66,7 +66,7 @@ LLM is any OpenAI-compatible endpoint, shared with finscrape via env (`OPENAI_BA
    produces a `FinEvent` → `server/geocode.py:geocode_event` attaches lat/lon (explicit ingestor
    coords win, else country centroid) → `server/ingest.py:ingest_events` upserts. The world RSS
    producer returns more fresh entries than the cycle's budget
-   (`WORLDFIN_WORKER_MAX_ARTICLES`, 6 in production), so `WorldRSSScraper.collect` round-robins
+   (`WORLDFIN_WORKER_MAX_ARTICLES`, in production 20, or 6 while AI is on), so `WorldRSSScraper.collect` round-robins
    analysis sections before feeds — security, energy, shipping, macro, general — and
    rotates feeds inside a section by UTC day. Otherwise registry order would decide which kinds
    of news were ever analysed.
@@ -158,7 +158,7 @@ ticker is that company's (so no "FZ" for flydubai or "MSFT" for OpenAI).
 **Geopolitical analysis sources.** The registry separates wires (what happened) from analysis
 (the likely consequence): Foreign Policy, The Diplomat, Al-Monitor, International Crisis Group,
 Atlantic Council and ECFR sit in the `intel` tier, which the correlation engine weights above
-mainstream coverage. With a six-article production budget, `WorldRSSScraper.collect` round-robins
+mainstream coverage. With a small per-cycle budget, `WorldRSSScraper.collect` round-robins
 sections with `security` first, so geopolitical analysis is not crowded out by central-bank press
 releases or general world news.
 
@@ -295,16 +295,16 @@ implemented in `finscrape/analysis/nlp.py` despite earlier documentation claimin
 <!-- facts:start -->
 | Fact | Measured |
 |---|---|
-| Python files (tracked) | 346 |
-| Test functions (`def test_`) | 1183 |
-| pytest tests collected | 2152 |
-| Vitest tests | 260 |
+| Python files (tracked) | 347 |
+| Test functions (`def test_`) | 1191 |
+| pytest tests collected | 2175 |
+| Vitest tests | 262 |
 | Playwright tests | 18 |
-| Web source files | 93 |
+| Web source files | 94 |
 | World RSS feeds in the registry | 90 |
 | Tickers the entity index and topic keywords share | 25 |
 | Ruff errors / files with errors | 174 / 64 |
-| Ruff-clean tracked files | 282 of 346 |
+| Ruff-clean tracked files | 283 of 347 |
 | Configured models | deepseek-v4.1-flash:free, mimo-v2.6-flash:free |
 | `deepseek-v4.1-flash:free` | 77% valid JSON, 67.4% sector, 13 s (p90 32 s) p50 |
 | `mimo-v2.6-flash:free` | 96% valid JSON, 66.7% sector, 14 s (p90 21 s) p50 |

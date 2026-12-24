@@ -47,6 +47,7 @@ services:
       WORLDFIN_DATABASE_URL: postgresql://worldfin:${POSTGRES_PASSWORD:-worldfin}@postgres:5432/worldfin
       WORLDFIN_HOST: 0.0.0.0
       WORLDFIN_PORT: "8000"
+      FINSCRAPE_AI_ENABLED: ${FINSCRAPE_AI_ENABLED:-false}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       FINSCRAPE_WIRE_API: ${FINSCRAPE_WIRE_API:-}
@@ -111,6 +112,7 @@ services:
     restart: unless-stopped
     environment:
       WORLDFIN_DATABASE_URL: postgresql://worldfin:${POSTGRES_PASSWORD:-worldfin}@postgres:5432/worldfin
+      FINSCRAPE_AI_ENABLED: ${FINSCRAPE_AI_ENABLED:-false}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       FINSCRAPE_WIRE_API: ${FINSCRAPE_WIRE_API:-}

@@ -266,6 +266,11 @@ def measure(results: list[Result], model: str, variant: str) -> Metrics:
 
 
 def run_live(cases: list[Case], model: str, variant: str) -> list[Result]:
+    from finscrape.settings import AI_OFF_MESSAGE, ai_enabled
+
+    # Without this every case would score as a wrong answer from the model.
+    if model not in PSEUDO_MODELS and not ai_enabled():
+        raise SystemExit(AI_OFF_MESSAGE)
     out = []
     for case in cases:
         system, _, prompt = _render(case, variant)

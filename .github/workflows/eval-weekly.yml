@@ -30,6 +30,8 @@ jobs:
   eval:
     runs-on: ubuntu-24.04
     env:
+      # Off unless the variable is "true" (make llm AI=on).
+      FINSCRAPE_AI_ENABLED: ${{ vars.FINSCRAPE_AI_ENABLED }}
       OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

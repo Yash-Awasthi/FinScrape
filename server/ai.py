@@ -158,6 +158,8 @@ def _extract_json(text: str) -> dict | None:
 def _chat(prompt: str) -> str | None:
     """One OpenAI-compatible chat call to whichever backend is configured."""
     s = get_settings()
+    if not s.ai_enabled:
+        return None
     if s.openai_base_url:
         # "ollama" only as the last resort: a local Ollama ignores the bearer entirely,
         # but sending that literal to an endpoint that checks it is a silent 401 and a

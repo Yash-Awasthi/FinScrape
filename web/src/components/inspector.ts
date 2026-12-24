@@ -295,6 +295,11 @@ export class Inspector {
           a = await api.analyze(ev.id);
         }
         if (this.current !== ev.id) return;
+        if (a.disabled) {
+          out.textContent =
+            "AI calls are turned off right now, so this story has no written explanation.";
+          return;
+        }
         if (a.heuristic) {
           out.textContent = "No model is available right now. Try again in a few minutes.";
           return;

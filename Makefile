@@ -55,8 +55,8 @@ restore: ## Restore a dump: make restore FILE=backups/worldfin-....dump
 ingest-every: ## Ingest interval in hours: make ingest-every HOURS=1 (demos, keeps the API warm) or HOURS=24
 	cd ops/ingest-cron && npx --yes wrangler deploy --var INGEST_EVERY_HOURS:$(HOURS)
 
-llm: ## Switch production LLM: make llm MODEL=... URL=... KEY=... FALLBACK=... (any subset)
-	$(PY) python scripts/llm.py $(if $(MODEL),--model "$(MODEL)") $(if $(URL),--url "$(URL)") $(if $(KEY),--key "$(KEY)") $(if $(FALLBACK),--fallback "$(FALLBACK)")
+llm: ## Turn AI on or off, or switch model: make llm AI=on MODEL=... URL=... KEY=... FALLBACK=... (any subset)
+	$(PY) python scripts/llm.py $(if $(AI),--ai "$(AI)") $(if $(MODEL),--model "$(MODEL)") $(if $(URL),--url "$(URL)") $(if $(KEY),--key "$(KEY)") $(if $(FALLBACK),--fallback "$(FALLBACK)")
 
 demo: up seed ## Bring up the stack, then seed it — a populated dashboard in one command
 	@echo "demo ready → web http://localhost:8080  ·  api http://localhost:8010/docs"

@@ -69,7 +69,8 @@ async def api_health() -> HealthResponse:
     )
     healthy = db_ok and sources_healthy(sources)
     share = await heuristic_share(pool) if db_ok else None
-    alert = share is not None and share > HEURISTIC_ALERT_SHARE
+    # With AI switched off every row is keyword output on purpose, not an outage.
+    alert = s.ai_enabled and share is not None and share > HEURISTIC_ALERT_SHARE
     if alert and share is not None:
         logger.warning(
             "heuristic_share_24h %.1f%% exceeds %.0f%% — most recent events are not "

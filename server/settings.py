@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Repository-published value, present verbatim in .env.example and as the docker-compose
@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     )
 
     # --- LLM (shared with finscrape: BYOK or local Ollama) ---
+    # Master switch for model calls, off unless asked for (finscrape.settings.ai_enabled).
+    ai_enabled: bool = Field(default=False, validation_alias="FINSCRAPE_AI_ENABLED")
     openai_base_url: str = Field(default="", validation_alias="OPENAI_BASE_URL")
     # Bearer token for that base URL. Local Ollama ignores it, but any hosted
     # OpenAI-compatible endpoint (LiteLLM, vLLM behind auth, a proxy) rejects the
@@ -71,6 +73,12 @@ class Settings(BaseSettings):
     analyze_dispatch_per_hour: int = Field(
         default=20, validation_alias="ANALYZE_DISPATCH_PER_HOUR"
     )
+
+    @field_validator("ai_enabled", mode="before")
+    @classmethod
+    def _blank_is_off(cls, value: object) -> object:
+        """An unset GitHub Actions variable arrives as an empty string."""
+        return False if value == "" else value
 
     # --- Optional infra ---
     redis_url: str = Field(default="", validation_alias="WORLDFIN_REDIS_URL")
@@ -206,12 +214,16 @@ class Settings(BaseSettings):
         404s and `analyze_event` quietly returns its heuristic instead. Set
         FINSCRAPE_MODEL to a real id from the backend's /models list.
         """
-        return bool(self.openai_base_url) and self.ai_model in ("", "auto")
+        return (
+            self.ai_enabled
+            and bool(self.openai_base_url)
+            and self.ai_model in ("", "auto")
+        )
 
     @property
     def has_llm(self) -> bool:
-        """True if any LLM backend is configured (Ollama proxy or OpenRouter BYOK)."""
-        return bool(self.openai_base_url or self.openrouter_api_key)
+        """True if AI is on and a backend is configured (Ollama proxy or OpenRouter BYOK)."""
+        return self.ai_enabled and bool(self.openai_base_url or self.openrouter_api_key)
 
     @property
     def redis_enabled(self) -> bool:

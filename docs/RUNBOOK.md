@@ -30,6 +30,8 @@ leaked credentials. Targets are in `docs/SLO.md`; the policy that spends them is
 
 | Task | Command |
 |---|---|
+| Turn AI on before a demo, off after | `make llm AI=on MODEL=... URL=... KEY=...`, later `make llm AI=off` (off by default; no model is called while off) |
+| Upgrade keyword-only events once AI is on | `gh workflow run reanalyse.yml -f days=7` |
 | Switch LLM model, endpoint or key | `make llm MODEL=... URL=... KEY=... FALLBACK=...` (Actions + Render; Render needs `RENDER_API_KEY` in `.env`) |
 | Run ingest now | `gh workflow run ingest.yml` |
 | Re-run the LLM over heuristic rows | `gh workflow run reanalyse.yml -f days=7` |

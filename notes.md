@@ -67,7 +67,7 @@ A fresh clone starts with `make demo` (`docs/DEMO.md` is the walkthrough).
 - Coverage: six geopolitical analysis feeds were added (Foreign Policy, The Diplomat,
   Al-Monitor, International Crisis Group, Atlantic Council, ECFR) and the agriculture detour
   was removed — 37 world feeds total. Production analyses only 6 world articles per cycle
-  (`WORLDFIN_WORKER_MAX_ARTICLES: "6"`), so `WorldRSSScraper.collect` round-robins sections
+  (`WORLDFIN_WORKER_MAX_ARTICLES`: 20, or 6 while AI is on), so `WorldRSSScraper.collect` round-robins sections
   (security first, then energy, shipping, macro, general) before feeds; registry order no
   longer decides which kinds of news are ever seen. Feeds inside a section rotate by UTC day.
 - Geopolitical lens: `/api/events` rows carry `topics` (conflict, energy, sanctions, shipping,

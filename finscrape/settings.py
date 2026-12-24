@@ -86,3 +86,14 @@ def env_disabled(name: str) -> bool:
 def env_csv(name: str, default: str = "") -> tuple[str, ...]:
     raw = os.environ.get(name, default)
     return tuple(part.strip() for part in raw.split(",") if part.strip())
+
+
+AI_OFF_MESSAGE = (
+    "AI calls are turned off. Set FINSCRAPE_AI_ENABLED=true to turn them on."
+)
+
+
+def ai_enabled() -> bool:
+    """The master switch for paid model calls. Off unless asked for, so a stray key or a
+    scheduled job can never run up a bill."""
+    return env_bool("FINSCRAPE_AI_ENABLED", False)

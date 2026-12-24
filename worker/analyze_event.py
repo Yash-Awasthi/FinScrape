@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import sys
 
+from finscrape.settings import AI_OFF_MESSAGE, ai_enabled
 from server import db
 from server.settings import get_settings
 from worker import key_queue
@@ -29,6 +30,8 @@ async def main(event_id: int) -> int:
 
 
 if __name__ == "__main__":
+    if not ai_enabled():
+        sys.exit(AI_OFF_MESSAGE)
     stored = asyncio.run(main(int(sys.argv[1])))
     print(f"stored {stored}")
     sys.exit(0 if stored else 1)

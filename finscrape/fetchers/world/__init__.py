@@ -86,7 +86,7 @@ class WorldRSSScraper(RSSScraperSource):
                 offset = day % len(feeds)
                 feeds = feeds[offset:] + feeds[:offset]
             articles = [a for row in zip_longest(*feeds) for a in row if a is not None]
-            # Freshest first inside the section, so the six-article budget spends
+            # Freshest first inside the section, so the per-cycle budget spends
             # its slots on today's news rather than a slow feed's oldest entry.
             # Section order is untouched: security still reaches the budget first.
             articles.sort(key=lambda a: (a.age_hours is None, a.age_hours or 0.0))

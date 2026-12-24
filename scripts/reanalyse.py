@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from finscrape.models import ScrapedArticle
 from finscrape.pipeline import FinScrapePipeline
+from finscrape.settings import AI_OFF_MESSAGE, ai_enabled
 from server import db
 from server.settings import get_settings
 
@@ -140,5 +141,7 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
+    if not ai_enabled():
+        sys.exit(AI_OFF_MESSAGE)
     os.environ.setdefault("FINSCRAPE_LAYA", "0")
     asyncio.run(main())

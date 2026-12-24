@@ -101,7 +101,8 @@ def model_provider_outage() -> None:
         with patched_env(
             {
                 "FINSCRAPE_WIRE_API": "chat",
-                "OPENAI_BASE_URL": "http://llm.invalid/v1",
+                "FINSCRAPE_AI_ENABLED": "true",
+            "OPENAI_BASE_URL": "http://llm.invalid/v1",
                 "OPENAI_API_KEY": "key-a",
                 "OPENAI_API_KEYS": None,
                 "OPENROUTER_API_KEY": None,
@@ -137,7 +138,8 @@ def exhaustion_429() -> None:
         ai_client._moved_at.clear()
         with patched_env(
             {
-                "OPENAI_BASE_URL": "http://llm.invalid/v1",
+                "FINSCRAPE_AI_ENABLED": "true",
+            "OPENAI_BASE_URL": "http://llm.invalid/v1",
                 "OPENAI_API_KEY": keys[0],
                 "OPENAI_API_KEYS": keys[1],
             }
